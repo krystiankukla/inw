@@ -1,0 +1,246 @@
+{
+ "version": 1,
+ "updated": "2026-12-17T09:20:00.000Z",
+ "checks": {
+  "ST-00340-01-18": {
+   "at": "",
+   "by": "",
+   "extra": false,
+   "loc": "",
+   "note": "",
+   "st": "ST/00340/01/18",
+   "status": "ok"
+  },
+  "ST-00669-09-19": {
+   "at": "2026-12-15T23:00:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "Blok operacyjny",
+   "noTime": true,
+   "note": "",
+   "st": "ST/00669/09/19",
+   "status": "ok"
+  },
+  "ST-00691-09-19": {
+   "at": "2026-12-15T23:00:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "",
+   "noTime": true,
+   "note": "",
+   "st": "ST/00691/09/19",
+   "status": "ok"
+  },
+  "ST-00750-01-20": {
+   "at": "2026-12-11T13:30:00.000Z",
+   "by": "",
+   "extra": true,
+   "loc": "3b ksiegowosc",
+   "name": "Hp m608",
+   "note": "",
+   "st": "ST/00750/01/20",
+   "status": "ok"
+  },
+  "ST-00789-04-20": {
+   "at": "2026-12-11T13:09:00.000Z",
+   "by": "",
+   "extra": true,
+   "loc": "Izba przyjęć3a",
+   "name": "Zebra zd410 naklejki 3a izba przyj",
+   "note": "",
+   "st": "ST/00789/04/20",
+   "status": "ok"
+  },
+  "ST-00939-04-21": {
+   "at": "2026-12-11T12:53:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "Sekretariat medyczny 3b",
+   "note": "",
+   "st": "ST/00939/04/21",
+   "status": "ok"
+  },
+  "ST-01075-09-22": {
+   "at": "2026-12-16T11:20:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "P4G6",
+   "note": "",
+   "st": "ST/01075/09/22",
+   "status": "ok"
+  },
+  "ST-01131-12-22": {
+   "at": "2026-12-11T13:23:00.000Z",
+   "by": "",
+   "extra": true,
+   "loc": "Statystyka 3a",
+   "name": "Hpm443nda",
+   "note": "",
+   "st": "ST/01131/12/22",
+   "status": "ok"
+  },
+  "ST-01147-01-23": {
+   "at": "2026-12-11T12:51:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "Sekretariat medyczny 3b",
+   "note": "",
+   "st": "ST/01147/01/23",
+   "status": "ok"
+  },
+  "ST-01285-10-23": {
+   "at": "2026-12-11T12:57:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "3b magazyn sprzetu med gosia k",
+   "note": "",
+   "st": "ST/01285/10/23",
+   "status": "ok"
+  },
+  "ST-01296-10-23": {
+   "at": "2026-12-11T12:59:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "Kadry 3b",
+   "note": "",
+   "st": "ST/01296/10/23",
+   "status": "ok"
+  },
+  "ST-01350-02-24": {
+   "at": "2026-12-11T13:15:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "3a izba",
+   "note": "Brak naklejki",
+   "st": "ST/01350/02/24",
+   "status": "ok"
+  },
+  "ST-01435-05-24": {
+   "at": "2026-12-11T13:58:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "W64 rejestracja parter",
+   "note": "Brak naklejki",
+   "st": "ST/01435/05/24",
+   "status": "ok"
+  },
+  "ST-01438-05-24": {
+   "at": "2026-12-11T13:58:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "W64 rejestracja parter",
+   "note": "miał naklejke Krystian",
+   "st": "ST/01438/05/24",
+   "status": "ok"
+  },
+  "ST-01447-06-24": {
+   "at": "2026-12-16T11:00:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "P4 G2 W64",
+   "note": "bez naklejki",
+   "st": "ST/01447/06/24",
+   "status": "ok"
+  },
+  "ST-01501-09-24": {
+   "at": "2026-12-16T11:04:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "W64 P3 G1",
+   "note": "",
+   "st": "ST/01501/09/24",
+   "status": "ok"
+  },
+  "ST-01502-09-24": {
+   "at": "2026-12-16T11:02:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "W64 P3 G3",
+   "note": "",
+   "st": "ST/01502/09/24",
+   "status": "ok"
+  },
+  "ST-01534-12-24": {
+   "at": "2026-12-16T11:20:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "",
+   "note": "",
+   "st": "ST/01534/12/24",
+   "status": "ok"
+  },
+  "ST-01536-12-24": {
+   "at": "2026-12-11T12:56:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "3b magazyn sprzetu med gosia k",
+   "note": "",
+   "st": "ST/01536/12/24",
+   "status": "ok"
+  },
+  "ST-01537-12-24": {
+   "at": "2026-12-11T12:55:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "3b pielęgniarki",
+   "note": "",
+   "st": "ST/01537/12/24",
+   "status": "ok"
+  },
+  "ST-01538-12-24": {
+   "at": "2026-12-16T11:35:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "3C STERYLIZACJA",
+   "note": "",
+   "st": "ST/01538/12/24",
+   "status": "ok"
+  },
+  "ST-01574-01-25": {
+   "at": "2026-12-11T12:54:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "3b gabinet lek",
+   "note": "",
+   "st": "ST/01574/01/25",
+   "status": "ok"
+  },
+  "ST-01575-01-25": {
+   "at": "2026-12-11T13:22:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "3a odc 2",
+   "note": "",
+   "st": "ST/01575/01/25",
+   "status": "ok"
+  },
+  "ST-01636-06-25": {
+   "at": "2026-12-11T13:19:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "3a odc 1",
+   "note": "",
+   "st": "ST/01636/06/25",
+   "status": "ok"
+  },
+  "ST-01647-07-25": {
+   "at": "2026-12-15T23:00:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "",
+   "noTime": true,
+   "note": "",
+   "st": "ST/01647/07/25",
+   "status": "ok"
+  },
+  "ST-01661-07-25": {
+   "at": "2026-12-11T12:47:00.000Z",
+   "by": "",
+   "extra": false,
+   "loc": "3b gabinet przyjec",
+   "note": "",
+   "st": "ST/01661/07/25",
+   "status": "ok"
+  }
+ }
+}
