@@ -1,4 +1,4 @@
-const C='inwentaryzacja-gh-v1';
+const C='inwentaryzacja-gh-v2';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-512.png'];
 const OCR=['./tess/tesseract.min.js','./tess/worker.min.js','./tess/tesseract-core-simd-lstm.wasm.js','./tess/tesseract-core-lstm.wasm.js','./tess/eng.traineddata.gz'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE).then(()=>c.addAll(OCR).catch(()=>{}))).then(()=>self.skipWaiting()))});

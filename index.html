@@ -14,17 +14,31 @@
 <style>
 /* VOICE: practical field tool, used one-handed on a phone while walking the corridors
    IDEA: the yellow inventory sticker itself, black print on signal yellow
-   PICTURE: the scan button drawn as the sticker with its barcode; the checklist below is the work
+   PICTURE: the scan button drawn as the sticker with its barcode; the room checklist and list below are the work
    COLOUR and TYPE: sticker yellow #f2e200, ink #111, white ground; system sans (offline, no web fonts)
-   LAYOUT: one column up to 720px: progress, room, scan, search, list, export */
+   LAYOUT: one column up to 720px: progress, who + room, room checklist, scan, search, list, report, setup */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#121210);--ink:light-dark(#111,#f1f0ea);--mut:light-dark(#5d5d57,#a9a89f);--line:light-dark(#e4e3dc,#2e2e2a);--card:light-dark(#f6f6f0,#1c1c19);--y:#f2e200;--ok:light-dark(#11703a,#5fd18f);--warn:light-dark(#9a5b00,#f0b45a);--bad:light-dark(#b3261e,#ff8a80)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:720px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left))}
-button,input{font:inherit;color:inherit}button{cursor:pointer}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid #2a5bd7;outline-offset:2px}
 .hint{font-size:13px;color:var(--mut);margin:0}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.in{width:100%;min-height:48px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+.in:focus{border-color:var(--ink);outline:none}
+select.in{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+.pick{text-align:left;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick em{font-style:normal;font-weight:400;color:var(--mut)}
+.pick::after{content:"›";font-size:22px;color:var(--mut)}
+.fl{display:grid;gap:4px;font-size:14px;font-weight:700}
+.fl[hidden]{display:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.b{min-height:46px;padding:10px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font-weight:700;font-size:15px;display:inline-flex;align-items:center;position:relative}
+.b.pri{background:var(--ink);color:var(--bg)}
+.b.y{background:var(--y);color:#111;border-color:#111}
+.b[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -38,6 +52,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .stats{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:14px;color:var(--mut)}
 .stats b{color:var(--ink);font-variant-numeric:tabular-nums}
 .sync{font-size:13px;color:var(--mut);margin-top:4px}
+.sync.err{color:var(--bad);font-weight:600}
 </style>
 <header class="hd">
 <h1>Inwentaryzacja drukarek, skanerów i USG</h1>
@@ -47,18 +62,27 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 </header>
 
 <style>
-.room{margin-top:20px;display:grid;gap:6px}
-.room label{font-size:14px;font-weight:700}
-.in{width:100%;min-height:48px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
-.in:focus{border-color:var(--ink);outline:none}
+.where{margin-top:20px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px;align-items:end}
+.where label{font-size:14px;font-weight:700;display:grid;gap:4px}
+.rv{margin-top:12px;border:2px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:8px}
+.rv[hidden]{display:none}
+.rv h2{font-size:17px;margin:0;line-height:1.25}
+.rv ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rv li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;font-size:14px;padding:3px 0}
+.rv li i{font-style:normal;font-weight:800;text-align:center}
+.rv li.ok i{color:var(--ok)}.rv li.away i{color:var(--warn)}.rv li.no i{color:var(--mut)}
+.rv li small{color:var(--mut)}
+.rv .b{min-height:40px;padding:6px 12px;font-size:14px}
 </style>
-<section class="room">
-<label for="room">Jestem w pomieszczeniu</label>
-<input class="in" id="room" list="locs" placeholder="np. Rejestracja Wolności 64" autocomplete="off">
-<datalist id="locs"></datalist>
-<p class="hint">Ustaw raz na pokój: każdy zeskanowany sprzęt dostanie tę lokalizację.</p>
-<label for="who" style="margin-top:8px">Kto skanuje</label>
-<input class="in" id="who" placeholder="np. inicjały, żeby odróżnić telefony" autocomplete="off" maxlength="24">
+<section class="where">
+<label>Kto skanuje<select class="in" id="who"><option value="">wybierz</option><option>KK</option><option>FS</option></select></label>
+<label>Jestem w pomieszczeniu<button class="in pick" id="roomb" type="button"><span id="roomt"><em>wybierz z listy</em></span></button></label>
+</section>
+<section class="rv" id="rv" hidden>
+<h2 id="rvh"></h2>
+<ul id="rvl"></ul>
+<p class="hint" id="rvx"></p>
+<div class="btns"><button class="b" id="rvmap">Powiąż z ewidencją</button><button class="b" id="rvdone">Kończę ten pokój</button></div>
 </section>
 
 <style>
@@ -74,15 +98,16 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 </style>
 <section class="scan">
 <button class="stk" id="go">
-<small>Naklejka ST albo numer seryjny USG</small>
+<small>Naklejka ST albo numer seryjny</small>
 <svg id="bars" viewBox="0 0 300 58" preserveAspectRatio="none" aria-hidden="true"></svg>
 <strong>Skanuj aparatem</strong>
 <span>Kod kreskowy odczyta się sam. Biała naklejka bez kodu: „Odczytaj tekst”</span>
 </button>
 <div class="alt">
 <label>Zrób zdjęcie<input class="vh" id="cam" type="file" accept="image/*" capture="environment"></label>
-<label>Zdjęcie z galerii<input class="vh" id="gal" type="file" accept="image/*"></label>
+<label>Z galerii<input class="vh" id="gal" type="file" accept="image/*"></label>
 <button id="manual">Wpisz numer</button>
+<button id="nost">Sprzęt bez naklejki</button>
 </div>
 </section>
 
@@ -94,7 +119,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .chip span{font-variant-numeric:tabular-nums;opacity:.7;margin-left:6px}
 </style>
 <section class="find">
-<input class="in" id="q" type="search" placeholder="Szukaj: nr ST, model, nr seryjny" autocomplete="off">
+<input class="in" id="q" type="search" placeholder="Szukaj: nr ST, model, nr seryjny, miejsce" autocomplete="off">
 <div class="chips" id="f1"></div>
 <div class="chips" id="f2"></div>
 </section>
@@ -103,13 +128,13 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .list{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--line)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
 .row:active{background:var(--card)}
-.st{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nm{grid-column:1/-1;font-size:15px}
 .lc{grid-column:1/-1;font-size:13px;color:var(--mut)}
 .lc b{color:var(--ink);font-weight:600}
-.lc b.c-ok{color:var(--ok)}.lc b.c-warn{color:var(--warn)}
+.lc b.c-ok{color:var(--ok)}.lc b.c-warn{color:var(--warn)}.lc b.c-bad{color:var(--bad)}
 .tag{align-self:start;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;border:1.5px solid currentColor;white-space:nowrap}
-.t-todo{color:var(--mut)}.t-ok{color:var(--ok)}.t-dmg{color:var(--warn)}.t-miss{color:var(--bad)}
+.t-todo{color:var(--mut)}.t-ok{color:var(--ok)}.t-warn{color:var(--warn)}.t-bad{color:var(--bad)}
 .t-x{background:var(--y);color:#111;border-color:#111}
 .empty{padding:28px 4px;color:var(--mut);text-align:center}
 </style>
@@ -118,28 +143,24 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 <style>
 .exp{margin-top:28px;padding:18px;border-radius:14px;background:var(--card);display:grid;gap:10px}
 .exp h2{font-size:22px;line-height:1.1;margin:0}
-.btns{display:flex;flex-wrap:wrap;gap:8px}
-.b{min-height:46px;padding:10px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);font-weight:700;font-size:15px}
-.b.pri{background:var(--ink);color:var(--bg)}
-.b.y{background:var(--y);color:#111;border-color:#111}
-.b[hidden]{display:none}
 </style>
 <section class="exp">
-<h2>Wynik do Excela</h2>
-<p class="hint">CSV zawiera wyniki z obu telefonów (ze wspólnego pliku). Otworzysz go w Excelu.</p>
+<h2>Raport do Excela</h2>
+<p class="hint">Raport ma zakładki: nowa ewidencja, przeniesione, uzupełnione lokalizacje, nie znalezione, stan sprzętu, spoza listy, do oklejenia, niesprawdzone i USG. Zawiera wyniki z obu telefonów.</p>
 <div class="btns">
-<button class="b pri" id="csv">Eksportuj CSV</button>
+<button class="b pri" id="xlsx">Raport Excel (.xlsx)</button>
+<button class="b" id="csv">CSV</button>
 <button class="b" id="copy">Kopiuj tabelę</button>
-<button class="b" id="rest">Resztę oznacz „nie znaleziono”</button>
-
 </div>
+<div class="btns"><button class="b" id="rest">Resztę oznacz „nie znaleziono”</button></div>
 </section>
 
 <section class="exp" id="setup">
 <h2>Wspólny plik wyników</h2>
-<p class="hint">Wyniki z obu telefonów trafiają do pliku wyniki.json w Twoim prywatnym repozytorium na GitHubie. Klucz zostaje tylko w tym telefonie.</p>
+<p class="hint">Wyniki z obu telefonów trafiają do pliku wyniki.json w Twoim prywatnym repozytorium na GitHubie, a zdjęcia do folderu zdjecia. Klucz zostaje tylko w tym telefonie.</p>
 <label class="fl">Repozytorium<input class="in" id="grepo" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="krystiankukla/inw-dane"></label>
 <label class="fl">Klucz (token GitHub)<input class="in" id="gtok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+<label class="fl">Klucz ważny do<input class="in" id="gexp" type="date"></label>
 <div class="btns"><button class="b pri" id="gsave">Zapisz i połącz</button><button class="b" id="gpull">Pobierz najnowsze</button><button class="b" id="gforget" hidden>Usuń klucz z telefonu</button></div>
 <p class="hint" id="gstat"></p>
 </section>
@@ -169,9 +190,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:40}
 .ov.on{display:flex}
 .sh{background:var(--bg);width:100%;max-width:720px;border-radius:18px 18px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));max-height:92vh;overflow:auto;display:grid;gap:12px;animation:up .18s ease-out}
+.sh h2{margin:0;font-size:22px;line-height:1.1}
 @keyframes up{from{transform:translateY(24px);opacity:.5}}
 .lab{background:var(--y);color:#111;border-radius:10px;padding:12px 14px}
-.lab .st{font-size:24px;display:block}
+.lab .st{font-size:24px;display:block;white-space:normal;overflow-wrap:anywhere}
 .ev{font-size:14px;color:var(--mut);margin:0}
 .ev b{color:var(--ink)}
 .dup{border-radius:10px;padding:10px 14px;background:light-dark(#fdecea,#3a1c1a);color:light-dark(#8a1c12,#ffb4a9);font-size:15px;font-weight:600}
@@ -182,14 +204,23 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .dic strong{font-size:18px;line-height:1.2}
 .dic span{color:var(--ink)}
 .dic.ok{color:var(--ok)}.dic.warn{color:var(--warn)}
-.fl{display:grid;gap:4px;font-size:14px;font-weight:700}
-.fl[hidden]{display:none}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.seg button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:14px;padding:4px}
+.seg button{min-height:46px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:14px;padding:4px;line-height:1.15}
 .seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.chk{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;font-size:15px;padding:10px 12px;border:2px solid var(--line);border-radius:10px}
+.chk[hidden]{display:none}
+.chk input{width:22px;height:22px;margin:1px 0 0;accent-color:#111}
+.chk.upd{border-color:var(--warn)}
+details.more summary{cursor:pointer;font-weight:700;font-size:14px;padding:6px 0}
+details.more[hidden]{display:none}
 .ph{width:100%;max-height:34vh;object-fit:contain;border-radius:10px;background:var(--card)}
 .ph[hidden]{display:none}
-.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;width:max-content;max-width:92vw;display:none}
+.rl{display:grid;gap:4px;max-height:40vh;overflow:auto}
+.rl button{text-align:left;min-height:46px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:15px;font-weight:600}
+.rl button[aria-current=true]{border-color:var(--ink)}
+.rl small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.maps{display:grid;gap:4px;max-height:44vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;width:max-content;max-width:92vw;display:none}
 .toast.on{display:block}
 </style>
 <div class="ov" id="ov"><div class="sh" role="dialog" aria-modal="true" aria-labelledby="sst">
@@ -198,22 +229,59 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 <p class="ev" id="sev"></p>
 <div class="dic" id="sdic" hidden></div>
 <label class="fl" id="nmw">Nazwa sprzętu<input class="in" id="sname" placeholder="np. Tablet Redmi Pad Pro"></label>
-<label class="fl">Gdzie stoi<input class="in" id="sloc" list="locs" autocomplete="off"></label>
-<div class="seg" id="seg"><button data-s="ok">Jest</button><button data-s="dmg">Uszkodzony</button><button data-s="miss">Nie znaleziono</button></div>
-<label class="fl">Uwagi<input class="in" id="snote" placeholder="np. brak naklejki, do kasacji" autocomplete="off"></label>
+<div class="fl">Gdzie stoi<button class="in pick" id="sloc" type="button"><span id="sloct"></span></button></div>
+<label class="chk upd" id="updw" hidden><input type="checkbox" id="upd"><span id="updtx"></span></label>
+<div class="seg" id="seg"><button data-s="ok">Jest</button><button data-s="dmg">Uszkodzony</button><button data-s="repair">W naprawie</button><button data-s="scrap">Do kasacji</button><button data-s="idle">Nieużywany</button><button data-s="miss">Nie znaleziono</button></div>
+<label class="chk"><input type="checkbox" id="snost"><span>Brak naklejki ST (do oklejenia)</span></label>
+<label class="fl">Uwagi<input class="in" id="snote" placeholder="np. brak tonera, przestawiony z gabinetu 5" autocomplete="off"></label>
+<details class="more" id="fixw"><summary>Popraw nazwę w ewidencji</summary><label class="fl">Nazwa w ewidencji<input class="in" id="sfix" autocomplete="off"></label></details>
+<div class="btns"><label class="b">Dodaj zdjęcie<input class="vh" id="sphoto" type="file" accept="image/*" capture="environment"></label><button class="b" id="sphview" hidden>Pokaż zdjęcie</button><span class="hint" id="sphtx" style="align-self:center"></span></div>
+<img class="ph" id="sphimg" alt="Zdjęcie sprzętu" hidden>
+<label class="fl">Kto skanuje<select class="in" id="swho"><option value="">wybierz</option><option>KK</option><option>FS</option></select></label>
 <div class="btns"><button class="b y" id="snext" hidden>Zapisz i skanuj dalej</button><button class="b" id="ssave">Zapisz</button><button class="b" id="sclose">Anuluj</button><button class="b" id="sclear">Cofnij sprawdzenie</button></div>
 </div></div>
 
 <div class="ov" id="ovf"><div class="sh" role="dialog" aria-modal="true" aria-labelledby="fh">
-<h2 id="fh" style="margin:0;font-size:22px;line-height:1.1">Wpisz numer z naklejki</h2>
+<h2 id="fh">Wpisz numer z naklejki</h2>
 <img class="ph" id="fimg" alt="Zrobione zdjęcie naklejki" hidden>
-<p class="ev" id="ftx">Wystarczą cyfry ze środka numeru, np. 01619.</p>
-<label class="fl">Numer z naklejki<input class="in" id="fnum" placeholder="np. 01619 albo CJ1-93000675" autocomplete="off" autocapitalize="characters"></label>
+<p class="ev" id="ftx">Dla naklejki ST wystarczą cyfry ze środka, np. 01619. Możesz też wpisać numer seryjny.</p>
+<label class="fl">Numer<input class="in" id="fnum" placeholder="np. 01619 albo VNM0611724" autocomplete="off" autocapitalize="characters"></label>
 <div class="btns"><button class="b y" id="fgo">Szukaj</button><button class="b" id="fclose">Anuluj</button></div>
 </div></div>
 
+<div class="ov" id="ovn"><div class="sh" role="dialog" aria-modal="true" aria-labelledby="nh">
+<h2 id="nh">Sprzęt bez naklejki ST</h2>
+<p class="ev">Jeśli numer seryjny jest na liście, otworzy się ten sprzęt. Jeśli nie, zapiszesz go jako sprzęt spoza listy, do oklejenia.</p>
+<label class="fl">Rodzaj<select class="in" id="ntype"><option>Drukarka</option><option>Skaner</option><option>USG</option><option>Inny</option></select></label>
+<label class="fl">Model<input class="in" id="nname" placeholder="np. HP LaserJet 4002dn" autocomplete="off"></label>
+<label class="fl">Numer seryjny<input class="in" id="nsn" placeholder="z białej naklejki producenta" autocomplete="off" autocapitalize="characters"></label>
+<div class="btns"><button class="b y" id="ngo">Dalej</button><button class="b" id="nclose">Anuluj</button></div>
+</div></div>
+
+<div class="ov" id="ovr"><div class="sh" role="dialog" aria-modal="true" aria-labelledby="rh">
+<h2 id="rh">Wybierz pomieszczenie</h2>
+<input class="in" id="rq" type="search" placeholder="Szukaj pomieszczenia" autocomplete="off">
+<div class="rl" id="rlist"></div>
+<details class="more" id="radd"><summary>Dodaj nowe pomieszczenie</summary>
+<div style="display:grid;gap:10px;margin-top:6px">
+<label class="fl">Budynek<input class="in" id="rb" list="blist" autocomplete="off" placeholder="np. Wolności 64"></label><datalist id="blist"></datalist>
+<label class="fl">Piętro albo oddział<input class="in" id="rf" list="flist" autocomplete="off" placeholder="np. P3, 3A, Parter"></label><datalist id="flist"></datalist>
+<label class="fl">Pomieszczenie<input class="in" id="rr" autocomplete="off" placeholder="np. Gabinet 6, Rejestracja"></label>
+<p class="hint" id="rprev"></p>
+<button class="b y" id="raddgo" type="button">Dodaj i wybierz</button>
+</div></details>
+<div class="btns"><button class="b" id="rnone">Bez pomieszczenia</button><button class="b" id="rcancel">Anuluj</button></div>
+</div></div>
+
+<div class="ov" id="ovm"><div class="sh" role="dialog" aria-modal="true" aria-labelledby="mh">
+<h2 id="mh">Powiąż z ewidencją</h2>
+<p class="ev" id="mtx">Zaznacz, jak to pomieszczenie jest zapisane w Excelu. Sprzęt z tymi wpisami pojawi się na liście pokoju.</p>
+<div class="maps" id="mlist"></div>
+<div class="btns"><button class="b y" id="mgo">Zapisz</button><button class="b" id="mclose">Anuluj</button></div>
+</div></div>
+
 <div class="ov" id="ova"><div class="sh" role="alertdialog" aria-modal="true" aria-labelledby="atx">
-<p id="atx" style="margin:0;font-size:17px;font-weight:600"></p>
+<p id="atx" style="margin:0;font-size:17px;font-weight:600;white-space:pre-line"></p>
 <div class="btns"><button class="b pri" id="ayes">Tak</button><button class="b" id="ano">Anuluj</button></div>
 </div></div>
 
@@ -224,21 +292,26 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 </script>
 <script>
 {
+/* ================= data ================= */
 const USG_ITEMS=([{"sn": "9P-08007382", "prod": "Mindray", "model": "DC-30", "aet": "WOL_USG_07", "wl": "TAK", "dicom": "TAK", "loc": "Poradnia Piętro 3 Gabinet 6", "por": "NFZ_URO PORADNIA UROLOGICZNA (poradnia NFZ); P_URO PORADNIA UROLOGICZNA (poradnia prywatna)", "status": "Spięty z PACS"}, {"sn": "QH-7C001287", "prod": "Mindray", "model": "DC-8 Expert", "aet": "IP_USG_01", "wl": "TAK", "dicom": "TAK", "loc": "Izba przyjęć 3A Gabinet 1", "por": "KS-MEDIS USG NUMER 1 - IZBA PRZYJĘĆ", "status": "Spięty z PACS"}, {"sn": "CJ1-93000675", "prod": "Mindray", "model": "DC-70 X-Insight", "aet": "WOL_USG_06", "wl": "TAK", "dicom": "TAK", "loc": "Poradnia Piętro 3 Gabinet 5", "por": "P_URO PORADNIA UROLOGICZNA (poradnia prywatna)", "status": "Spięty z PACS"}, {"sn": "CJ1-93000680", "prod": "Mindray", "model": "DC-70 X-Insight", "aet": "URL_USG_01", "wl": "TAK", "dicom": "TAK", "loc": "Oddział Urologiczny I 3A, Gabinet konsultacyjny", "por": "KS-MEDIS USG NUMER 2 - IZBA PRZYJĘĆ", "status": "Spięty z PACS"}, {"sn": "HH6-03000240", "prod": "Mindray", "model": "Z50", "aet": "WOL_USG_04", "wl": "TAK", "dicom": "TAK", "loc": "Poradnia Piętro 4 Gabinet 2", "por": "NFZ_URO PORADNIA UROLOGICZNA (poradnia NFZ); P_URO PORADNIA UROLOGICZNA (poradnia prywatna)", "status": "Spięty z PACS"}, {"sn": "HF9-03000334", "prod": "Mindray", "model": "Z60", "aet": "WOL_USG_02", "wl": "TAK", "dicom": "TAK", "loc": "Poradnia Piętro 3 Gabinet 3", "por": "NFZ_URO PORADNIA UROLOGICZNA (poradnia NFZ); P_URO PORADNIA UROLOGICZNA (poradnia prywatna)", "status": "Spięty z PACS"}, {"sn": "CJ1-93000648", "prod": "Mindray", "model": "DC-70 X-Insight", "aet": "", "wl": "TAK", "dicom": "TAK", "loc": "Oddział urologiczny III, Gabinet zabiegowy", "por": "", "status": ""}, {"sn": "HF9-1B001767", "prod": "Mindray", "model": "Z60", "aet": "WOL_USG_03", "wl": "TAK", "dicom": "TAK", "loc": "Poradnia Piętro 2 Gabinet 1,2,3,4", "por": "P_FIZ CENTRUM FIZJOTERAPII (poradnia prywatna)", "status": "Spięty z PACS bez KS"}, {"sn": "HF9-31003314", "prod": "Mindray", "model": "Z60", "aet": "WOL_USG_05", "wl": "TAK", "dicom": "TAK", "loc": "Poradnia Piętro 4 Gabinet 3", "por": "NFZ_URO PORADNIA UROLOGICZNA (poradnia NFZ)", "status": "Odłączony"}, {"sn": "HF9-9B000157", "prod": "Mindray", "model": "Z60", "aet": "WOL_USG_01", "wl": "TAK", "dicom": "TAK", "loc": "Poradnia Piętro 3 Gabinet 7", "por": "P_URO PORADNIA UROLOGICZNA (poradnia prywatna)", "status": "Spięty z PACS"}, {"sn": "9P-04007108", "prod": "Mindray", "model": "DC-30", "aet": "", "wl": "Do dokupienia", "dicom": "Do dokupienia", "loc": "Centrum Medyczne Beskidzka", "por": "", "status": ""}, {"sn": "NJ9-33000465", "prod": "Mindray", "model": "DC-70 X-Insight", "aet": "WOL_USG_08", "wl": "Do dokupienia (właczony trial 90dni)", "dicom": "Do dokupienia (właczony trial 90dni)", "loc": "Poradnia Piętro 3 Gabinet 1", "por": "NFZ_URO PORADNIA UROLOGICZNA (poradnia NFZ); P_URO PORADNIA UROLOGICZNA (poradnia prywatna)", "status": "Odłączony"}, {"sn": "EDI063F", "prod": "Mindray", "model": "M7", "aet": "WOL_USG_09", "wl": "Do dokupienia (właczony trial 90dni)", "dicom": "Do dokupienia (właczony trial 90dni)", "loc": "Poradnia Piętro 4 Gabinet 8", "por": "NFZ_URO PORADNIA POŁ_GIN (poradnia NFZ)", "status": "Spięty z PACS"}, {"sn": "KF8-5A006568", "prod": "Mindray", "model": "I9", "aet": "WOL_USG_08", "wl": "TAK", "dicom": "TAK", "loc": "Poradnia Piętro 3 Gabinet 1", "por": "NFZ_URO PORADNIA UROLOGICZNA (poradnia NFZ); P_URO PORADNIA UROLOGICZNA (poradnia prywatna)", "status": "Spięty z PACS"}, {"sn": "KF8-5A006530", "prod": "Mindray", "model": "I9", "aet": "WOL_USG_05", "wl": "TAK", "dicom": "TAK", "loc": "Poradnia Piętro 4 Gabinet 3", "por": "NFZ_URO PORADNIA UROLOGICZNA (poradnia NFZ)", "status": "Spięty z PACS"}]).map(u=>({st:u.sn,name:`USG ${u.prod} ${u.model}`,ev:u.loc,type:'USG',usg:u}));
 const ITEMS=([["ST/01535/12/24", "Skaner Avision 335 nr ser. B105981732130069", "Gabinet konsultacji przed zabiegiem robotycznym"], ["ST/01533/12/24", "Skaner Avision 335 nr ser. B105981732520012", ""], ["ST/01534/12/24", "Skaner Avision AD 360G nr ser. B109490244700073", "Gabinet położnej na Wolności 64"], ["ST/00340/01/18", "Skaner Avision AD125", "Izba przyjęć"], ["ST/00939/04/21", "Skaner Avision AD230U - nr ser. B098618503010446 6413", ""], ["ST/01075/09/22", "Skaner Avision AD230U - nr ser. B102083116980458 8942", "P4 G6"], ["ST/00691/09/19", "Skaner Avision AD230U-blok operacyjny", ""], ["ST/01285/10/23", "Skaner Avision AD240U - nr ser. B10312301B640123", ""], ["ST/01349/01/24", "Skaner Avision AD370 - nr ser. B104409125720250", ""], ["ST/01350/02/24", "Skaner Avision AD370N - nr ser. B098457203130047", ""], ["ST/01200/04/23", "Skaner Avision AN335MED - nr ser. B101985017770241", ""], ["ST/01013/03/22", "Skaner Avision model AD240U", ""], ["ST/01296/10/23", "Skaner Avision N335WL - nr ser. B101984716130516", ""], ["ST/01438/05/24", "Skaner Avsion AN335W - nr ser. B105981732310214", "W64 REJESTRACJA"], ["ST/01436/05/24", "Skaner Avsion AN335W - nr ser. B105981732730201", ""], ["ST/01435/05/24", "Skaner Avsion AN335W - nr ser. B105981732860297", ""], ["ST/01393/03/24", "Skaner EPSON - nr ser. X5XT028964", ""], ["ST/01652/07/25", "Skaner Epson WF ES-580W - nr ser. X7RX024218", ""], ["ST/01651/06/25", "Skaner Epson WorkForce ES-580W - nr ser. X7RX025666", ""], ["ST/01708/10/25", "Skaner EPSON WorkForce ES-580W - nr ser. X7RX027584", ""], ["ST/01715/10/25", "Skaner EPSON WorkForce ES-580W Wi-Fi - nr ser. X7RX027450", ""], ["ST/01418/01/24", "Drukarka Brother HL-54 nr ser. E70647D5N991372", ""], ["ST/01587/02/25", "Drukarka Brother DCP-T720DW - nr ser. E80725G4H139308", ""], ["ST/00892/01/21", "Drukarka Brother HL-L5100DN", ""], ["ST/01593/02/25", "Drukarka etykiet Zebra ZD220T - nr ser. D5J243203352", ""], ["ST/01594/02/25", "Drukarka etykiet Zebra ZD421Y - nr ser. D6J241913006", ""], ["ST/00333/12/18", "Drukarka HP LASER JET KOQ19A ENTERPRISE M608X", "oddział odcinek II"], ["ST/00332/12/18", "Drukarka HP LASER JET KOQ19A ENTERPRISE M608X", "oddział I odcinek"], ["ST/00933/04/21", "Drukarka HP Laser Jet Pro 400 M404dn", ""], ["ST/01448/06/24", "Drukarka HP Laser Jet Pro 4002 - nr ser. VNC0004128", "Kadry"], ["ST/01447/06/24", "Drukarka HP Laser Jet Pro 4002 - nr ser. VNC0004142", "P4 G2 W64"], ["ST/01505/09/24", "Drukarka HP LaserJet 4002 - nr ser. PHKFG5337", ""], ["ST/01502/09/24", "Drukarka HP LaserJet 4002 - nr ser. VNC0003031", ""], ["ST/01503/09/24", "Drukarka HP LaserJet 4002 - nr ser. VNM0005135", ""], ["ST/01506/09/24", "Drukarka HP LaserJet 4002 - nr ser. VNM0005136", ""], ["ST/01501/09/24", "Drukarka HP LaserJet 4002 - nr ser. VNM0011156", ""], ["ST/01504/09/24", "Drukarka HP LaserJet 4002 - nr ser. VNM0509881", ""], ["ST/01719/10/25", "Drukarka HP LaserJet 4002dn - nr ser. VNM0164285", ""], ["ST/01760/03/26", "Drukarka HP laserJet 4002dn - nr ser. VNM0174863", ""], ["ST/00669/09/19", "Drukarka HP LaserJet Enterprise M608 dn", "BO"], ["ST/01469/08/24", "Drukarka HP Laserjet M209dw Duplex Mono - nr ser. CNFG101348", ""], ["ST/01911/06/26", "Drukarka HP LaserJet M404dn - nr ser. PHFMG03738", ""], ["ST/00940/06/21", "Drukarka HP LaserJet Pro 400 M404dn", "Odcinek 1 oddziału Urologicznego"], ["ST/00729/12/19", "Drukarka HP LaserJet Pro 400 M404dn - nr ser. PHCL424682", "zt.1-zabiegowy położnictwo"], ["ST/00717/11/19", "Drukarka HP Laserjet Pro 400 M404dn-Izba przyjęć -część ginekologiczna", ""], ["ST/01190/04/23", "Drukarka HP laserjet Pro 4002 - nr ser. VNM0606287", ""], ["ST/01626/05/25", "Drukarka HP LaserJet Pro 4002dn - nr ser. VNM0104677", ""], ["ST/01723/11/25", "Drukarka HP LaserJet Pro 4002dn - nr ser. VNM0165788", ""], ["ST/01540/11/24", "Drukarka HP Laserjet PRO 4102 fdn - nr ser. 2Z623F", ""], ["ST/00661/08/19", "Drukarka HP LaserJet Pro M102w - nr ser. VNC7G01481", "(G3Q35A), kod: 288614- gabinet Beskidzka"], ["ST/01717/10/25", "Drukarka HP LaserJet Pro MFP 4102dw - nr ser. THBTT572VN", ""], ["ST/00727/12/19", "Drukarka HP LaserJet Pro400 M404dn", "Gabinet lekarski"], ["ST/00417/04/19", "Drukarka HP LJ Pro M402dne - nr ser. PHC6C41044", ""], ["ST/00416/04/19", "Drukarka HP LJ Pro M402dne - nr ser. PHC6F04397", "koszty ogólne"], ["ST/00935/05/21", "Drukarka HP M402DN - nr ser. PHC8C01857", "Beskidzka-gabinet lekarski"], ["ST/00936/05/21", "Drukarka HP M402DN - nr ser. PHC8C01860", "Beskidzka-Gabinet lekarski"], ["ST/00934/05/21", "Drukarka HP M402DN - nr ser. PHCPG06453", "Beskidzka, gabinet lekarski"], ["ST/00809/06/20", "Drukarka HP M602dn + podajnik papieru", "Poradnia NFZ"], ["ST/00555/01/19", "drukarka igłowa OKI z 2011-02-14 OT nr 1/2011", ""], ["ST/01542/12/24", "Drukarka LaserJet Pro MFP 4102 - nr ser. CNCRS223XV", ""], ["ST/01537/12/24", "Drukarka laserowa HP LaserJet 4002 nr ser. VNM0611706", ""], ["ST/01538/12/24", "Drukarka laserowa HP LaserJet 4002 nr ser. VNM0611720", ""], ["ST/01536/12/24", "Drukarka laserowa HP LaserJet 4002 nr ser. VNM0611724", ""], ["ST/01636/06/25", "Drukarka laserowa HP laserJet 4002dn - nr ser. VNM0145817", ""], ["ST/01731/12/25", "Drukarka laserowa HP LaserJet 4002dn - nr ser. VNM0165648", ""], ["ST/01574/01/25", "Drukarka laserowa HP LaserJet 4002dn - nr ser. VNM0611710", ""], ["ST/01575/01/25", "Drukarka laserowa HP LaserJet 4002dn - nr ser. VNM0611730", ""], ["ST/01676/08/25", "Drukarka laserowa HP LaserJet 4002dn - nr ser. VNM0634095", "TG"], ["ST/01696/09/25", "Drukarka Laserowa LaserJet pro 4002dn - nr ser. VNM0153086", ""], ["ST/01301/10/23", "Drukarka laserowa mono HP LJ M402dn - nr ser. PHC6N33917", ""], ["ST/01303/10/23", "Drukarka laserowa mono HP LJ M402dn - nr ser. PHC6P03718", ""], ["ST/01302/10/23", "Drukarka laserowa mono HP LJ M402dn - nr ser.PHC6C39542", ""], ["ST/01147/01/23", "Drukarka opasek Zebra ZD510 300 dpi - nr ser. 61J222400134", ""], ["ST/00879/11/20", "drukarka paragonowa WD-80K", ""], ["ST/01647/07/25", "Drukarka Q-NSK DR80 nr ser. OF-0316-260625", "rejestracja Wolności 64 qnsk"], ["ST/01372/02/24", "Drukarka Termiczna Opasek Zebra - nr ser. 09J134200215", ""], ["ST/01148/01/23", "Drukarka terminczna Opasek Zebra HC100 - nr ser. 09J134200208", ""], ["ST/01661/07/25", "Drukarka Zebra ZD410 - nr ser. 50J222202868", ""]]).map(([st,name,ev])=>({st,name,ev,type:/^skaner/i.test(name)?'Skaner':'Drukarka'})).concat(USG_ITEMS);
 const BY=new Map(ITEMS.map(i=>[i.st,i]));
-const LBL={ok:'Jest',dmg:'Uszkodzony',miss:'Nie znaleziono'};
+const LBL={ok:'Jest',dmg:'Uszkodzony',repair:'W naprawie',scrap:'Do kasacji',idle:'Nieużywany',miss:'Nie znaleziono'};
+const TONE={ok:'ok',dmg:'warn',repair:'warn',scrap:'warn',idle:'warn',miss:'bad'};
+const WHO=['KK','FS'];
 const $=id=>document.getElementById(id);
-const dicOk=u=>/^TAK/i.test(u.dicom||'');
-const usgLine=u=>`<span class="lc"><b class="${dicOk(u)?'c-ok':'c-warn'}">DICOM: ${esc(u.dicom||'brak danych')}</b> · Worklista: ${esc(u.wl||'—')} · ${esc(u.status||'brak statusu PACS')}</span>`;
-const nrm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-function findUSG(t){const n=nrm(t);if(n.length<4)return null;const ex=USG_ITEMS.find(u=>nrm(u.st)===n);if(ex)return ex.st;
- const inc=USG_ITEMS.filter(u=>{const s=nrm(u.st);return n.includes(s)||(n.length>=5&&s.includes(n))});return inc.length===1?inc[0].st:null}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nrm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const key=st=>String(st).toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,120)||'x';
+const rid=n=>'R-'+key(n);
 const num=st=>{const m=/ST\D*0*(\d+)/i.exec(st);return m?m[1]:''};
 const fmt=at=>{const d=new Date(at);return at&&!isNaN(d)?d.toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'}):''};
 const when=c=>{if(!c||!c.at)return 'data nieznana';const d=new Date(c.at);if(isNaN(d))return 'data nieznana';return c.noTime?d.toLocaleDateString('pl-PL'):fmt(c.at)};
+const locKey=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]/g,'');
+const same=(a,b)=>locKey(a)===locKey(b);
+const now=()=>new Date().toISOString();
+const dicOk=u=>/^TAK/i.test(u.dicom||'');
+const usgLine=u=>`<span class="lc"><b class="${dicOk(u)?'c-ok':'c-warn'}">DICOM: ${esc(u.dicom||'brak danych')}</b> · Worklista: ${esc(u.wl||'—')} · ${esc(u.status||'brak statusu PACS')}</span>`;
 /* serial index: USG serials and 'nr ser.' from equipment names; O/0 and I/1 read alike */
 const sn=s=>nrm(s).replace(/O/g,'0').replace(/I/g,'1');
 const SER=[];
@@ -247,125 +320,251 @@ for(const i of ITEMS){const ss=new Set();if(i.usg)ss.add(sn(i.st));const m=/nr\s
  ss.forEach(s=>SER.push([s,i.st]))}
 function findSerial(t){const n=sn(t);if(n.length<5)return null;const hit=new Set();
  for(const [s,st] of SER)if(n===s||n.includes(s)||(n.length>=6&&s.includes(n)))hit.add(st);
+ for(const c of Object.values(checks))if(c.extra&&c.sn){const s=sn(c.sn);if(s.length>=5&&(n===s||n.includes(s)))hit.add(c.st)}
  return hit.size===1?[...hit][0]:null}
-const LS='inwentaryzacja-gh-v1';
-let remote={},pending={},checks={},cfg={token:'',repo:'krystiankukla/inw-dane',path:'wyniki.json'},etag='',sha='',lastSync='',syncErr='',lastExport='',f1='todo',f2='all',cur=null,seg='ok',fromScan=false;
-try{const s=JSON.parse(localStorage.getItem(LS)||'{}');remote=s.remote||{};pending=s.pending||{};cfg=Object.assign(cfg,s.cfg||{});sha=s.sha||'';lastSync=s.lastSync||'';lastExport=s.lastExport||'';$('room').value=s.room||'';$('who').value=s.who||''}catch(e){}
-const persist=()=>{try{localStorage.setItem(LS,JSON.stringify({remote,pending,cfg,sha,lastSync,lastExport,room:$('room').value,who:$('who').value}))}catch(e){toast('Nie udało się zapisać w pamięci telefonu!')}};
-/* view = shared file + this phone's unsent changes; newer 'at' wins; {deleted:true} undoes a check */
-function rebuild(){const m=Object.assign({},remote);for(const k in pending){const p=pending[k],r=m[k];if(!r||(p.at||'')>=(r.at||''))m[k]=p}
- checks={};for(const k in m)if(m[k]&&!m[k].deleted&&typeof m[k].st==='string')checks[k]=m[k]}
+
+/* ================= state ================= */
+const LS='inwentaryzacja-gh-v2',LSP='inwentaryzacja-gh-photos';
+let remote={checks:{},rooms:{}},pending={checks:{},rooms:{}},photos={},checks={},rooms={};
+let cfg={token:'',repo:'krystiankukla/inw-dane',path:'wyniki.json',exp:''},etag='',sha='',lastSync='',syncErr='',room='',who='';
+let f1='todo',f2='all',cur=null,seg='ok',fromScan=false,slocVal='',curPhoto=null;
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');
+ if(s){remote=s.remote||remote;pending=s.pending||pending;cfg=Object.assign(cfg,s.cfg||{});sha=s.sha||'';lastSync=s.lastSync||'';room=s.room||'';who=s.who||''}
+ else{const o=JSON.parse(localStorage.getItem('inwentaryzacja-gh-v1')||'null'); /* move data from the previous version */
+  if(o){remote={checks:o.remote||{},rooms:{}};pending={checks:o.pending||{},rooms:{}};cfg=Object.assign(cfg,o.cfg||{});sha=o.sha||'';lastSync=o.lastSync||'';if(WHO.includes(o.who))who=o.who}}
+ photos=JSON.parse(localStorage.getItem(LSP)||'{}')||{};
+}catch(e){}
+remote.checks=remote.checks||{};remote.rooms=remote.rooms||{};pending.checks=pending.checks||{};pending.rooms=pending.rooms||{};
+const persist=()=>{try{localStorage.setItem(LS,JSON.stringify({remote,pending,cfg,sha,lastSync,room,who}))}catch(e){toast('Nie udało się zapisać w pamięci telefonu!')}};
+const persistPhotos=()=>{try{localStorage.setItem(LSP,JSON.stringify(photos));return true}catch(e){return false}};
+const merge=(r,p)=>{const m=Object.assign({},r);for(const k in p){const x=p[k],y=m[k];if(!y||(x.at||'')>=(y.at||''))m[k]=x}return m};
+function rebuild(){
+ const mc=merge(remote.checks,pending.checks),mr=merge(remote.rooms,pending.rooms);
+ checks={};for(const k in mc){const c=mc[k];if(c&&!c.deleted&&typeof c.st==='string')checks[k]=c}
+ rooms={};for(const k in mr){const r=mr[k];if(r&&!r.deleted&&r.name)rooms[k]=r}
+}
 rebuild();
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const nPending=()=>Object.keys(pending.checks).length+Object.keys(pending.rooms).length+Object.keys(photos).length;
 
 {let x=4,h='',w=[3,1,2,1,4,2,1,3,1,1,2,4,1,2,3,1,2,1],i=0;while(x<292){const b=w[i%w.length]*1.5,g=w[(i*7+3)%w.length]*1.5;h+=`<rect x="${x.toFixed(1)}" y="0" width="${b}" height="58" fill="#111"/>`;x+=b+g;i++}$('bars').innerHTML=h}
-
 let tt;function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);if(ms)tt=setTimeout(()=>e.classList.remove('on'),ms)}
+const close=id=>$(id).classList.remove('on');
+let askCb=null;function ask(t,cb,yes,no){$('atx').textContent=t;$('ayes').textContent=yes||'Tak';$('ano').textContent=no||'Anuluj';askCb=cb;$('ova').classList.add('on')}
+
+/* ================= helpers on data ================= */
 const stat=st=>checks[key(st)];
-function all(){const ex=Object.values(checks).filter(c=>c&&c.extra).map(c=>({st:c.st,name:c.name||'Sprzęt spoza listy',ev:'',type:'Spoza listy',extra:true}));return ITEMS.concat(ex)}
+function all(){const ex=Object.values(checks).filter(c=>c.extra).map(c=>({st:c.st,name:c.name||'Sprzęt spoza listy',ev:'',type:c.type||'Spoza listy',extra:true}));return ITEMS.concat(ex)}
+const effEv=i=>{const c=stat(i.st);return (c&&c.upd&&c.upd.ev)||i.ev||''};
+const effName=i=>{const c=stat(i.st);return (c&&c.upd&&c.upd.name)||i.name};
+function roomOfEv(ev){if(!ev)return '';for(const r of Object.values(rooms)){if(same(r.name,ev)||(r.ev||[]).some(e=>same(e,ev)))return r.name}return ''}
+const matches=(loc,ev)=>!!loc&&!!ev&&(same(loc,ev)||same(roomOfEv(ev),loc));
+const found=c=>c&&c.status!=='miss';
+const isMoved=(i,c)=>found(c)&&!!c.loc&&!!i.ev&&!matches(c.loc,i.ev);
+const isFilled=(i,c)=>found(c)&&!!c.loc&&!i.ev&&!i.extra;
+function expectedIn(r){if(!r)return [];return ITEMS.filter(i=>{const c=stat(i.st);if(c&&c.upd&&c.upd.ev)return same(c.upd.ev,r)||same(roomOfEv(c.upd.ev),r);return !!i.ev&&(same(i.ev,r)||same(roomOfEv(i.ev),r))})}
+const EVS=[...new Set(ITEMS.map(i=>i.ev).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pl'));
 
-function syncLine(){const n=Object.keys(pending).length,w=n?` ${n} zmian czeka na wysłanie.`:'';
- const s=!cfg.token?'Wyniki tylko na tym telefonie. Połącz ze wspólnym plikiem na dole strony.'+w
-  :syncErr?syncErr+'.'+w
-  :`Wspólny plik: ${cfg.repo}${lastSync?' · zsynchronizowano '+fmt(lastSync):''}.`+w;
- $('sync').textContent=s;$('gstat').textContent=s;$('gforget').hidden=!cfg.token;$('grepo').value=$('grepo').value||cfg.repo}
-
-/* ---- GitHub contents API: one JSON file shared by all phones ---- */
-const API=()=>`https://api.github.com/repos/${cfg.repo.trim().replace(/^\/+|\/+$/g,'')}/contents/${encodeURIComponent(cfg.path)}`;
+/* ================= sync with GitHub ================= */
+const repoPath=()=>cfg.repo.trim().replace(/^\/+|\/+$/g,'');
+const API=p=>`https://api.github.com/repos/${repoPath()}/contents/${String(p).split('/').map(encodeURIComponent).join('/')}`;
 const HDR=()=>({'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
 const b64e=s=>{const b=new TextEncoder().encode(s);let bin='';for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin)};
 const b64d=s=>{const bin=atob(String(s).replace(/\s/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)};
-function errText(e){if(e&&e.status===401)return 'Klucz nie działa: wygasł albo jest błędny';if(e&&(e.status===403||e.status===404))return 'Brak dostępu do repozytorium '+cfg.repo+': sprawdź nazwę i uprawnienia klucza';return 'Brak połączenia z GitHubem. Wyślę później'}
+function errText(e){if(e&&e.status===401)return 'Klucz nie działa: wygasł albo jest błędny. Wklej nowy na dole strony';if(e&&(e.status===403||e.status===404))return 'Brak dostępu do repozytorium '+cfg.repo+': sprawdź nazwę i uprawnienia klucza';return 'Brak połączenia z GitHubem. Wyślę później'}
+function daysLeft(){if(!cfg.exp)return null;const d=new Date(cfg.exp+'T23:59:59');return Math.ceil((d-new Date())/864e5)}
+function syncLine(){
+ const n=nPending(),w=n?` Czeka na wysłanie: ${n}.`:'',dl=daysLeft();
+ const warn=dl!=null&&dl<=7?(dl<0?' Klucz wygasł: wklej nowy.':` Klucz wygasa za ${dl} dni: wygeneruj nowy.`):'';
+ const s=!cfg.token?'Wyniki tylko na tym telefonie. Połącz ze wspólnym plikiem na dole strony.'+w
+  :syncErr?syncErr+'.'+w+warn
+  :`Wspólny plik: ${cfg.repo}${lastSync?' · zsynchronizowano '+fmt(lastSync):''}.`+w+warn;
+ $('sync').textContent=s;$('sync').classList.toggle('err',!!syncErr||!!warn);$('gstat').textContent=s;$('gforget').hidden=!cfg.token;
+ if(!$('grepo').value)$('grepo').value=cfg.repo;if(!$('gexp').value&&cfg.exp)$('gexp').value=cfg.exp}
 async function fetchRemote(useEtag){
  const h=HDR();if(useEtag&&etag)h['If-None-Match']=etag;
- const r=await fetch(API(),{headers:h,cache:'no-store'});
+ const r=await fetch(API(cfg.path),{headers:h,cache:'no-store'});
  if(r.status===304)return 'same';
- if(r.status===404){const rr=await fetch(`https://api.github.com/repos/${cfg.repo.trim()}`,{headers:HDR(),cache:'no-store'});if(!rr.ok)throw {status:rr.status};remote={};sha='';etag='';return 'missing'}
+ if(r.status===404){const rr=await fetch(`https://api.github.com/repos/${repoPath()}`,{headers:HDR(),cache:'no-store'});if(!rr.ok)throw {status:rr.status};remote={checks:{},rooms:{}};sha='';etag='';return 'missing'}
  if(!r.ok)throw {status:r.status};
  const j=await r.json();etag=r.headers.get('ETag')||'';sha=j.sha;
  let data={};try{data=JSON.parse(b64d(j.content||''))||{}}catch(e){throw {status:'bad'}}
- remote=data.checks||{};return 'new';
+ remote={checks:data.checks||{},rooms:data.rooms||{}};return 'new';
+}
+async function uploadPhotos(){
+ for(const p of Object.keys(photos)){
+  const r=await fetch(API(p),{method:'PUT',headers:Object.assign(HDR(),{'Content-Type':'application/json'}),body:JSON.stringify({message:'Zdjęcie '+p,content:photos[p]})});
+  if(r.ok||r.status===422){delete photos[p];persistPhotos()}else throw {status:r.status};
+ }
 }
 let flushing=false,flushT=0;
 function scheduleFlush(ms){clearTimeout(flushT);flushT=setTimeout(flush,ms==null?1200:ms)}
 async function flush(){
  if(!cfg.token||flushing)return;flushing=true;
  try{
+  await uploadPhotos();
   for(let attempt=0;attempt<5;attempt++){
-   const st=await fetchRemote(false);const keys=Object.keys(pending);if(!keys.length)break;
-   const base=Object.assign({},remote),sent={};
-   for(const k of keys){const p=pending[k],b=base[k];if(!b||(p.at||'')>=(b.at||''))base[k]=p;sent[k]=p}
-   const body={message:`Inwentaryzacja: ${keys.length} zmian${$('who').value.trim()?' ('+$('who').value.trim()+')':''}`,content:b64e(JSON.stringify({version:1,updated:new Date().toISOString(),checks:base},null,1))};
+   const st=await fetchRemote(false);const kc=Object.keys(pending.checks),kr=Object.keys(pending.rooms);if(!kc.length&&!kr.length)break;
+   const bc=merge(remote.checks,pending.checks),br=merge(remote.rooms,pending.rooms),sc={},sr={};
+   kc.forEach(k=>sc[k]=pending.checks[k]);kr.forEach(k=>sr[k]=pending.rooms[k]);
+   const body={message:`Inwentaryzacja: ${kc.length+kr.length} zmian${who?' ('+who+')':''}`,content:b64e(JSON.stringify({version:2,updated:now(),checks:bc,rooms:br},null,1))};
    if(st!=='missing')body.sha=sha;
-   const r=await fetch(API(),{method:'PUT',headers:Object.assign(HDR(),{'Content-Type':'application/json'}),body:JSON.stringify(body)});
+   const r=await fetch(API(cfg.path),{method:'PUT',headers:Object.assign(HDR(),{'Content-Type':'application/json'}),body:JSON.stringify(body)});
    if(r.status===409||r.status===422){await new Promise(z=>setTimeout(z,400+Math.random()*800));continue}
    if(!r.ok)throw {status:r.status};
-   const j=await r.json();sha=j.content&&j.content.sha||'';etag='';remote=base;
-   for(const k in sent)if(pending[k]===sent[k])delete pending[k];
-   if(!Object.keys(pending).length)break;
+   const j=await r.json();sha=j.content&&j.content.sha||'';etag='';remote={checks:bc,rooms:br};
+   for(const k in sc)if(pending.checks[k]===sc[k])delete pending.checks[k];
+   for(const k in sr)if(pending.rooms[k]===sr[k])delete pending.rooms[k];
+   if(!Object.keys(pending.checks).length&&!Object.keys(pending.rooms).length)break;
   }
-  syncErr='';lastSync=new Date().toISOString();
+  syncErr='';lastSync=now();
  }catch(e){syncErr=errText(e)}
  finally{flushing=false;rebuild();persist();render()}
 }
 async function pull(){
  if(!cfg.token||flushing)return;
- if(Object.keys(pending).length)return flush();
- try{const s=await fetchRemote(true);syncErr='';lastSync=new Date().toISOString();if(s!=='same'){rebuild();persist();render()}else{persist();syncLine()}}
+ if(nPending())return flush();
+ try{const s=await fetchRemote(true);syncErr='';lastSync=now();if(s!=='same'){rebuild();persist();render()}else{persist();syncLine()}}
  catch(e){syncErr=errText(e);syncLine()}
 }
 const quickPull=()=>Promise.race([pull(),new Promise(z=>setTimeout(z,2500))]);
+function putCheck(k,r){pending.checks[k]=r;rebuild();persist();render();scheduleFlush()}
+function putRoom(r){pending.rooms[rid(r.name)]=r;rebuild();persist();render();scheduleFlush()}
 
+/* ================= rendering ================= */
 function render(){
  const A=all(),q=$('q').value.trim().toLowerCase(),d=q.replace(/\D/g,''),digits=/^[\d\s/]+$/.test(q)&&d.length>=2;
- const n={ok:0,dmg:0,miss:0};let done=0;
- for(const i of ITEMS){const c=stat(i.st);if(c){done++;n[c.status]=(n[c.status]||0)+1}}
+ const n={ok:0,warn:0,miss:0};let done=0,moved=0,nost=0;
+ for(const i of ITEMS){const c=stat(i.st);if(c){done++;n[TONE[c.status]==='ok'?'ok':TONE[c.status]==='bad'?'miss':'warn']++;if(isMoved(i,c))moved++}}
+ for(const c of Object.values(checks))if(c.noSticker)nost++;
  const ex=A.length-ITEMS.length,ud=USG_ITEMS.filter(i=>stat(i.st)).length;
  $('bar').style.width=(done/ITEMS.length*100)+'%';
- $('stats').innerHTML=`<span><b>${done}</b> z ${ITEMS.length} sprawdzone</span><span><b>${ud}</b> z ${USG_ITEMS.length} USG</span><span><b>${n.ok}</b> jest</span><span><b>${n.dmg}</b> uszkodzone</span><span><b>${n.miss}</b> nie znaleziono</span><span><b>${ex}</b> spoza listy</span>`;
- const F1=[['todo','Do sprawdzenia',ITEMS.length-done],['done','Sprawdzone',done],['prob','Problemy',n.dmg+n.miss],['extra','Spoza listy',ex],['all','Wszystkie',A.length]];
+ $('stats').innerHTML=`<span><b>${done}</b> z ${ITEMS.length} sprawdzone</span><span><b>${ud}</b> z ${USG_ITEMS.length} USG</span><span><b>${n.ok}</b> jest</span><span><b>${moved}</b> przeniesione</span><span><b>${n.warn}</b> do uwagi</span><span><b>${n.miss}</b> nie znaleziono</span><span><b>${ex}</b> spoza listy</span><span><b>${nost}</b> do oklejenia</span>`;
+ const F1=[['todo','Do sprawdzenia',ITEMS.length-done],['done','Sprawdzone',done],['moved','Przeniesione',moved],['prob','Problemy',n.warn+n.miss],['nost','Do oklejenia',nost],['extra','Spoza listy',ex],['all','Wszystkie',A.length]];
  $('f1').innerHTML=F1.map(([k,l,c])=>`<button class="chip" data-f1="${k}" aria-pressed="${!q&&f1===k}">${l}<span>${c}</span></button>`).join('');
  $('f2').innerHTML=[['all','Wszystko'],['Drukarka','Drukarki'],['Skaner','Skanery'],['USG','USG']].map(([k,l])=>`<button class="chip" data-f2="${k}" aria-pressed="${f2===k}">${l}</button>`).join('');
  const L=A.filter(i=>{const c=stat(i.st);
-  if(f2!=='all'&&i.type!==f2&&!i.extra)return false;
+  if(f2!=='all'&&i.type!==f2)return false;
   if(q){if(digits)return num(i.st).includes(d.replace(/^0+/,''))||i.st.replace(/\D/g,'').includes(d);
-   return (i.st+' '+i.name+' '+i.ev+' '+(i.usg?i.usg.aet+' '+i.usg.por+' ':'')+(c?(c.loc||'')+' '+(c.note||''):'')).toLowerCase().includes(q)}
-  if(f1==='todo')return !c;if(f1==='done')return !!c;if(f1==='prob')return !!c&&c.status!=='ok';if(f1==='extra')return !!i.extra;return true});
- $('list').innerHTML=L.length?L.map(i=>{const c=stat(i.st),t=c?(i.extra?'x':c.status):'todo',tl=c?(i.extra?'Spoza listy':LBL[c.status]||'Sprawdzony'):'Do sprawdzenia';
-  return `<li><button class="row" data-st="${esc(i.st)}"><span class="st">${esc(i.st)}</span><span class="tag t-${t}">${tl}</span><span class="nm">${esc(i.name)}</span><span class="lc">W ewidencji: ${i.ev?esc(i.ev):'—'}${c&&c.loc?` · Stwierdzono: <b>${esc(c.loc)}</b>`:''}${c&&c.by?` · ${esc(c.by)}`:''}${c&&c.note?` · ${esc(c.note)}`:''}</span>${i.usg?usgLine(i.usg):''}</button></li>`}).join('')
-  :`<li class="empty">${q?'Nic nie pasuje do wyszukiwania.':f1==='todo'?'Wszystko sprawdzone. Wyeksportuj wynik poniżej.':'Brak pozycji w tym widoku.'}</li>`;
- const locs=new Set(ITEMS.map(i=>i.ev).filter(Boolean));Object.values(checks).forEach(c=>c&&c.loc&&locs.add(c.loc));
- $('locs').innerHTML=[...locs].sort((a,b)=>a.localeCompare(b,'pl')).map(l=>`<option value="${esc(l)}">`).join('');
- syncLine();
+   return (i.st+' '+effName(i)+' '+i.ev+' '+(i.usg?i.usg.aet+' '+i.usg.por+' ':'')+(c?(c.loc||'')+' '+(c.note||'')+' '+(c.sn||''):'')).toLowerCase().includes(q)}
+  if(f1==='todo')return !c;if(f1==='done')return !!c;if(f1==='moved')return isMoved(i,c);if(f1==='prob')return !!c&&c.status!=='ok';
+  if(f1==='nost')return !!c&&!!c.noSticker;if(f1==='extra')return !!i.extra;return true});
+ $('list').innerHTML=L.length?L.map(i=>{const c=stat(i.st),t=c?(i.extra?'x':TONE[c.status]||'ok'):'todo',tl=c?(LBL[c.status]||'Sprawdzony'):'Do sprawdzenia';
+  const mv=isMoved(i,c),up=c&&c.upd&&c.upd.ev;
+  return `<li><button class="row" data-st="${esc(i.st)}"><span class="st">${esc(i.st)}</span><span class="tag t-${t}">${i.extra?'Spoza listy · ':''}${tl}</span><span class="nm">${esc(effName(i))}</span><span class="lc">W ewidencji: ${i.ev?esc(i.ev):'—'}${c&&c.loc?` · ${mv?'<b class="c-warn">Przeniesiony do:</b> ':'Stwierdzono: '}<b>${esc(c.loc)}</b>`:''}${up?' · <b class="c-ok">do aktualizacji ewidencji</b>':''}${c&&c.noSticker?' · <b class="c-bad">brak naklejki</b>':''}${c&&c.by?` · ${esc(c.by)}`:''}${c&&c.note?` · ${esc(c.note)}`:''}</span>${i.usg?usgLine(i.usg):''}</button></li>`}).join('')
+  :`<li class="empty">${q?'Nic nie pasuje do wyszukiwania.':f1==='todo'?'Wszystko sprawdzone. Pobierz raport poniżej.':'Brak pozycji w tym widoku.'}</li>`;
+ renderRoom();syncLine();
+}
+function renderRoom(){
+ $('roomt').innerHTML=room?esc(room):'<em>wybierz z listy</em>';$('who').value=who;
+ const box=$('rv');box.hidden=!room;if(!room)return;
+ const exp=expectedIn(room),hereKeys=new Set();
+ const items=exp.map(i=>{const c=stat(i.st);let cls='no',mark='○',info='do sprawdzenia';
+  if(c&&c.status==='miss'){cls='away';mark='✕';info='nie znaleziono'}
+  else if(c&&c.loc&&(same(c.loc,room)||matches(c.loc,room))){cls='ok';mark='✓';info=LBL[c.status];hereKeys.add(key(i.st))}
+  else if(c){cls='away';mark='→';info='stoi gdzie indziej: '+(c.loc||'?')}
+  return `<li class="${cls}"><i>${mark}</i><span>${esc(i.st)} · ${esc(effName(i))}<small> ${esc(info)}</small></span></li>`});
+ const extra=Object.values(checks).filter(c=>c.loc&&same(c.loc,room)&&!hereKeys.has(key(c.st)));
+ const ok=exp.filter(i=>{const c=stat(i.st);return c&&c.status!=='miss'&&c.loc&&same(c.loc,room)}).length;
+ $('rvh').textContent=exp.length?`Według ewidencji tutaj: ${exp.length} · znalezione: ${ok}`:'Ewidencja nie przypisuje tu żadnego sprzętu';
+ $('rvl').innerHTML=items.join('');
+ $('rvx').textContent=(extra.length?`Zeskanowane tutaj, a w ewidencji gdzie indziej lub bez lokalizacji: ${extra.map(c=>c.st).join(', ')}. `:'')+(exp.length?'':'Jeśli w Excelu ten pokój nazywa się inaczej, stuknij „Powiąż z ewidencją”.');
 }
 
-function setSeg(s){seg=s;$('seg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s))}
-function openItem(st){
- st=String(st).trim().toUpperCase();const it=BY.get(st),c=checks[key(st)];cur={st,extra:!it};
- $('sst').textContent=st;$('snm').textContent=it?it.name:(c&&c.name)||'Tego numeru nie ma na liście';
- $('sev').innerHTML=(it?`W ewidencji: <b>${esc(it.ev||'brak lokalizacji')}</b>`:'Nie ma go na liście drukarek i skanerów. Możesz go zapisać jako sprzęt spoza listy.');
+/* ================= rooms ================= */
+const BUILD=['Wolności 64','Beskidzka'],FLOORS=['Parter','P1','P2','P3','P4','3A','3B','3C'];
+let roomCb=null;
+function openRooms(cb,currentVal){
+ roomCb=cb;$('rq').value='';$('rb').value='';$('rf').value='';$('rr').value='';$('rprev').textContent='';$('radd').open=!Object.keys(rooms).length;
+ const rs=Object.values(rooms);
+ $('blist').innerHTML=[...new Set(BUILD.concat(rs.map(r=>r.b).filter(Boolean)))].map(x=>`<option value="${esc(x)}">`).join('');
+ $('flist').innerHTML=[...new Set(FLOORS.concat(rs.map(r=>r.f).filter(Boolean)))].map(x=>`<option value="${esc(x)}">`).join('');
+ drawRooms(currentVal);$('ovr').classList.add('on');
+}
+function drawRooms(currentVal){
+ const q=$('rq').value.trim().toLowerCase(),rs=Object.values(rooms).filter(r=>!q||r.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'pl'));
+ $('rlist').innerHTML=rs.length?rs.map(r=>{const n=expectedIn(r.name).length;return `<button type="button" data-room="${esc(r.name)}" aria-current="${same(r.name,currentVal)}">${esc(r.name)}<small>${n?`w ewidencji: ${n} szt.`:'brak sprzętu w ewidencji'}${(r.ev||[]).length?' · powiązane: '+esc(r.ev.join('; ')):''}</small></button>`}).join('')
+  :`<p class="hint">${q?'Brak takiego pomieszczenia. Dodaj je poniżej.':'Nie ma jeszcze pomieszczeń. Dodaj pierwsze poniżej.'}</p>`;
+}
+const roomName=()=>[$('rb').value,$('rf').value,$('rr').value].map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean).join(' · ');
+function chooseRoom(name){close('ovr');const cb=roomCb;roomCb=null;if(cb)cb(name)}
+function setRoom(name){
+ const prev=room;room=name||'';persist();render();
+ if(prev&&!same(prev,room)){const left=expectedIn(prev).filter(i=>!stat(i.st));
+  if(left.length)ask(`W „${prev}” nie zeskanowano ${left.length} z ewidencji:\n${left.slice(0,8).map(i=>i.st+' '+effName(i)).join('\n')}${left.length>8?'\n…':''}\n\nOznaczyć je jako nie znalezione?`,()=>markMissing(left,prev),'Tak, oznacz','Nie, wrócę tam')}
+}
+function markMissing(list,where){const at=now();for(const i of list)pending.checks[key(i.st)]={st:i.st,status:'miss',loc:'',note:where?'Nie znaleziono w: '+where:'',at,extra:false,by:who};rebuild();persist();render();scheduleFlush(0);toast(`Oznaczono ${list.length} jako nie znalezione`)}
+function openMap(){
+ const r=rooms[rid(room)];if(!r){toast('Najpierw wybierz pomieszczenie');return}
+ const used=new Map();for(const x of Object.values(rooms))for(const e of x.ev||[])used.set(e,x.name);
+ $('mh').textContent='Powiąż: '+room;
+ $('mlist').innerHTML=EVS.map(e=>{const on=(r.ev||[]).includes(e),other=used.get(e)&&!same(used.get(e),room)?used.get(e):'';const n=ITEMS.filter(i=>i.ev===e).length;
+  return `<label class="chk"><input type="checkbox" value="${esc(e)}" ${on?'checked':''}><span>${esc(e)} <small class="hint">(${n} szt.${other?', teraz: '+esc(other):''})</small></span></label>`}).join('');
+ $('ovm').classList.add('on');
+}
+
+/* ================= item sheet ================= */
+function setSeg(s){seg=s;$('seg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));updBox()}
+function setLoc(v){slocVal=v||'';$('sloct').innerHTML=slocVal?esc(slocVal):'<em>wybierz pomieszczenie</em>';updBox()}
+function updBox(){
+ if(!cur||cur.extra||seg==='miss'||!slocVal){$('updw').hidden=true;return}
+ const it=BY.get(cur.st),ev=it.ev;
+ if(matches(slocVal,ev)){$('updw').hidden=true;return}
+ $('updw').hidden=false;$('updtx').textContent=ev?`Zaktualizuj ewidencję: „${ev}” → „${slocVal}”`:`Wpisz „${slocVal}” jako lokalizację w ewidencji (teraz pusta)`;
+}
+function openItem(st,opt){
+ opt=opt||{};st=String(st).trim().toUpperCase();const it=BY.get(st),c=checks[key(st)];cur={st,extra:!it,type:opt.type||(c&&c.type)||'',sn:opt.sn||(c&&c.sn)||''};curPhoto=null;
+ $('sst').textContent=st;$('snm').textContent=it?effName(it):(c&&c.name)||opt.name||'Tego numeru nie ma na liście';
+ $('sev').innerHTML=it?`W ewidencji: <b>${esc(it.ev||'brak lokalizacji')}</b>${c&&c.upd&&c.upd.ev?` · do aktualizacji: <b>${esc(c.upd.ev)}</b>`:''}`:'Nie ma go na liście. Zapiszesz go jako sprzęt spoza listy.';
  const du=$('sdup');du.hidden=!c;
  if(c)du.innerHTML=`Ten sprzęt był już zeskanowany<span>${esc(when(c))}${c.by?' · '+esc(c.by):''} · ${esc(LBL[c.status]||'')}${c.loc?' · '+esc(c.loc):''}${c.note?' · '+esc(c.note):''}</span>`;
- $('ssave').textContent=c?'Nadpisz poprzedni wpis':'Zapisz';$('sclose').textContent=c?'Zostaw bez zmian':'Anuluj';$('snext').textContent=c?'Nadpisz i skanuj dalej':'Zapisz i skanuj dalej';
  const u=it&&it.usg,dd=$('sdic');dd.hidden=!u;
  if(u){dd.className='dic '+(dicOk(u)?'ok':'warn');dd.innerHTML=`<strong>Licencja DICOM: ${esc(u.dicom||'brak danych')}</strong><span>Worklista: ${esc(u.wl||'—')} · PACS: ${esc(u.status||'—')}${u.aet?' · AET: '+esc(u.aet):''}</span>${u.por?`<span>Poradnia: ${esc(u.por)}</span>`:''}`}
- $('nmw').hidden=!!it;$('sname').value=(c&&c.name)||'';
- $('sloc').value=c?(c.loc||''):($('room').value.trim()||(it&&it.ev)||'');setSeg(c?c.status:'ok');$('snote').value=(c&&c.note)||'';
+ $('nmw').hidden=!!it;$('sname').value=(c&&c.name)||opt.name||'';
+ setSeg(c?c.status:'ok');
+ setLoc(c?(c.loc||''):(room||(it&&roomOfEv(it.ev))||(it&&it.ev)||''));
+ $('upd').checked=c?!!(c.upd&&c.upd.ev):true;
+ $('snost').checked=c?!!c.noSticker:!!opt.noSticker;$('snote').value=(c&&c.note)||'';
+ $('fixw').hidden=!it;$('fixw').open=false;$('sfix').value=it?effName(it):'';
+ $('sphimg').hidden=true;$('sphimg').removeAttribute('src');$('sphview').hidden=!(c&&c.photo);$('sphtx').textContent=c&&c.photo?'Jest zdjęcie':'';
+ $('swho').value=who;
+ $('ssave').textContent=c?'Nadpisz poprzedni wpis':'Zapisz';$('sclose').textContent=c?'Zostaw bez zmian':'Anuluj';$('snext').textContent=c?'Nadpisz i skanuj dalej':'Zapisz i skanuj dalej';
  $('sclear').hidden=!c;$('snext').hidden=!fromScan;
  $('ov').classList.add('on');setTimeout(()=>(c?$('sclose'):(fromScan?$('snext'):$('ssave'))).focus(),50);
 }
-const close=id=>$(id).classList.remove('on');
-function put(k,r){pending[k]=r||{st:cur?cur.st:'',deleted:true,at:new Date().toISOString(),by:$('who').value.trim()};rebuild();persist();render();scheduleFlush()}
+function saveCur(){
+ if(!cur)return false;
+ if(!who){toast('Wybierz, kto skanuje: KK albo FS');$('swho').focus();return false}
+ const it=BY.get(cur.st),prev=checks[key(cur.st)];
+ const r={st:cur.st,status:seg,loc:seg==='miss'?'':slocVal,note:$('snote').value.trim(),at:now(),extra:cur.extra,by:who,noSticker:$('snost').checked};
+ if(cur.extra){r.name=$('sname').value.trim();if(cur.type)r.type=cur.type;if(cur.sn)r.sn=cur.sn}
+ if(it){const upd={};if(!$('updw').hidden&&$('upd').checked)upd.ev=slocVal;else if(prev&&prev.upd&&prev.upd.ev&&seg!=='miss'&&$('updw').hidden)upd.ev=prev.upd.ev;
+  const nm=$('sfix').value.trim();if(nm&&nm!==it.name)upd.name=nm;if(Object.keys(upd).length)r.upd=upd}
+ if(curPhoto){const p=`zdjecia/${key(cur.st)}-${Date.now()}.jpg`;photos[p]=curPhoto;r.photo=p;if(!persistPhotos())toast('Zdjęcie jest za duże dla pamięci telefonu: wyślę je tylko przy połączeniu',4000)}
+ else if(prev&&prev.photo)r.photo=prev.photo;
+ putCheck(key(cur.st),r);close('ov');toast(`Zapisano ${cur.st}: ${LBL[seg]}${r.loc?', '+r.loc:''}`);return true;
+}
+async function photoFrom(file){
+ const img=await loadImg(file),s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.7);return url;
+}
+async function showPhoto(){
+ const c=cur&&checks[key(cur.st)],p=c&&c.photo;if(!p)return;const im=$('sphimg');
+ if(photos[p]){im.src='data:image/jpeg;base64,'+photos[p];im.hidden=false;return}
+ if(!cfg.token){toast('Zdjęcie jest we wspólnym pliku: połącz telefon, żeby je zobaczyć');return}
+ try{toast('Pobieram zdjęcie…',0);const r=await fetch(API(p),{headers:Object.assign(HDR(),{'Accept':'application/vnd.github.raw'}),cache:'no-store'});if(!r.ok)throw 0;im.src=URL.createObjectURL(await r.blob());im.hidden=false;$('toast').classList.remove('on')}
+ catch(e){toast('Nie udało się pobrać zdjęcia')}
+}
 
+/* ================= codes ================= */
 function resolve(raw){
  const t=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');
  if(!t)return null;
- if(BY.has(t))return t;
+ if(BY.has(t)||checks[key(t)])return t;
  const m=/^ST\D*(\d{1,6})\D+(\d{2})\D+(\d{2})$/.exec(t);
  if(m)return `ST/${m[1].padStart(5,'0')}/${m[2]}/${m[3]}`;
  const d=t.replace(/\D/g,'').replace(/^0+/,'');
  if(d&&/^[\d/]+$/.test(t)){const hit=ITEMS.filter(i=>num(i.st)===d);if(hit.length===1)return hit[0].st;
-  const ex=Object.values(checks).find(c=>c&&num(c.st)===d);if(ex)return ex.st}
+  const ex=Object.values(checks).find(c=>num(c.st)===d);if(ex)return ex.st}
  return findSerial(t);
 }
 
@@ -396,7 +595,7 @@ async function startScan(){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Ta przeglądarka nie daje dostępu do aparatu. Użyj „Zrób zdjęcie”.');return}
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
  $('camov').classList.add('on');$('cmsg').textContent='Uruchamiam aparat…';
- const r=$('room').value.trim();$('croom').textContent=r?'Pomieszczenie: '+r:'Nie ustawiono pomieszczenia';
+ $('croom').textContent=room?'Pomieszczenie: '+room:'Nie ustawiono pomieszczenia';
  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}
  catch(e){$('cmsg').textContent='Brak dostępu do aparatu.';$('croom').textContent='Zezwól na aparat w Ustawieniach albo użyj „Zrób zdjęcie”.';return}
  const v=$('vid');v.srcObject=stream;try{await v.play()}catch(e){}
@@ -415,6 +614,7 @@ function tick(){
  }
  loopT=setTimeout(tick,40);
 }
+
 
 /* ---- on-phone OCR (Tesseract, files served from this site, works offline) ---- */
 let ocrW=null;
@@ -447,6 +647,7 @@ async function ocrFromCamera(){
  if(r.st){beep();fromScan=true;await quickPull();openItem(r.st);return}
  c.toBlob(b=>openManual(b,null,r.codes),'image/jpeg',.85);
 }
+
 async function loadImg(file){if(window.createImageBitmap){try{return await createImageBitmap(file)}catch(e){}}return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
 async function onPhoto(e){
  const file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
@@ -462,78 +663,150 @@ async function onPhoto(e){
 }
 function openManual(file,text,codes){
  const im=$('fimg');if(file){im.src=URL.createObjectURL(file);im.hidden=false}else{im.hidden=true;im.removeAttribute('src')}
- $('fh').textContent=file?'Nie udało się odczytać kodu':'Wpisz numer z naklejki';
- $('ftx').textContent=text?`Odczytano „${text}”, ale nie ma tego na liście ST ani USG. Przepisz numer z naklejki albo tabliczki.`:file?'Przepisz numer z naklejki albo spróbuj skanowania aparatem.':'Dla naklejki ST wystarczą cyfry ze środka, np. 01619. Dla USG wpisz numer seryjny albo jego końcówkę.';
- if(codes&&codes.length)$('ftx').textContent=`Odczytany tekst: ${codes.slice(0,6).join(', ')}. Żadnego z tych numerów nie ma na liście. Popraw numer i wpisz go poniżej.`;
+ $('fh').textContent=file?'Nie udało się odczytać numeru':'Wpisz numer z naklejki';
+ $('ftx').textContent=codes&&codes.length?`Odczytany tekst: ${codes.slice(0,6).join(', ')}. Żadnego z tych numerów nie ma na liście. Popraw numer i wpisz go poniżej.`
+  :text?`Odczytano „${text}”, ale nie ma tego na liście. Przepisz numer z naklejki.`
+  :'Dla naklejki ST wystarczą cyfry ze środka, np. 01619. Możesz też wpisać numer seryjny.';
  $('fnum').value=codes&&codes[0]||'';$('ovf').classList.add('on');setTimeout(()=>$('fnum').focus(),60);
 }
 
-let askCb=null;function ask(t,cb){$('atx').textContent=t;askCb=cb;$('ova').classList.add('on')}
-
-const same=(a,b)=>String(a).toLowerCase().replace(/\s+/g,' ').trim()===String(b).toLowerCase().replace(/\s+/g,' ').trim();
-const ymdhm=at=>{const d=new Date(at);if(isNaN(d))return '';const z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
-function table(){const H=['Nr ST / nr seryjny','Nazwa','Typ','Lokalizacja w ewidencji','Lokalizacja stwierdzona','Status','Uwagi','Data sprawdzenia','Kto sprawdził','Na liście','Licencja DICOM','Licencja Worklista','Status PACS','Poradnia','Lokalizacja zgodna z ewidencją'];
- return [H,...all().map(i=>{const c=stat(i.st),u=i.usg||{};return [i.st,i.name,i.extra?'':i.type,i.ev,c?c.loc||'':'',c?LBL[c.status]||'':'Nie sprawdzono',c?c.note||'':'',c?(c.noTime?ymdhm(c.at).slice(0,10):ymdhm(c.at)):'',c?c.by||'':'',i.extra?'nie':'tak',u.dicom||'',u.wl||'',u.status||'',u.por||'',c&&c.status!=='miss'&&c.loc&&i.ev?(same(c.loc,i.ev)?'tak':'NIE'):'']})]}
-async function exportCSV(){
- if(cfg.token){toast('Pobieram najnowsze wyniki…',0);await quickPull();$('toast').classList.remove('on')}
- const d=new Date(),ymd=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,name=`inwentaryzacja-drukarki-skanery-${ymd}.csv`;
- const csv='﻿'+table().map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
- let file=null;try{file=new File([csv],name,{type:'text/csv'})}catch(e){}
- const done=()=>{lastExport=new Date().toISOString();persist();syncLine()};
- if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-  try{await navigator.share({files:[file],title:name});done();toast('Wyeksportowano');return}catch(e){if(e&&e.name==='AbortError')return}}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();done();
+/* ================= Excel report ================= */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+ for(const f of files){const nm=enc.encode(f.name),d=enc.encode(f.data),c=crc32(d);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+  parts.push(new Uint8Array(h.buffer),nm,d);
+  const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x0800,true);e.setUint16(14,0x21,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,nm.length,true);e.setUint32(42,off,true);
+  cd.push(new Uint8Array(e.buffer),nm);off+=30+nm.length+d.length}
+ const size=cd.reduce((a,b)=>a+b.length,0),end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,size,true);end.setUint32(16,off,true);
+ return new Blob([...parts,...cd,new Uint8Array(end.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const col=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+function sheetXml(rows){
+ const w=rows[0].map((_,j)=>Math.min(60,Math.max(8,...rows.slice(0,200).map(r=>String(r[j]??'').length))+2));
+ return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((x,j)=>`<col min="${j+1}" max="${j+1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>`<c r="${col(j)}${i+1}" t="inlineStr"${i?'':' s="1"'}><is><t xml:space="preserve">${xe(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`}
+function xlsxBlob(sheets){
+ const W='http://schemas.openxmlformats.org',files=[
+ {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${W}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+ {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${W}/package/2006/relationships"><Relationship Id="rId1" Type="${W}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+ {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${W}/spreadsheetml/2006/main" xmlns:r="${W}/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+ {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${W}/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${W}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${W}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+ {name:'xl/styles.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${W}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`}];
+ sheets.forEach((s,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s.rows)}));
+ return zip(files);
 }
+const ymdhm=c=>{if(!c||!c.at)return '';const d=new Date(c.at);if(isNaN(d))return '';const z=n=>String(n).padStart(2,'0');const s=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;return c.noTime?s:`${s} ${z(d.getHours())}:${z(d.getMinutes())}`};
+function report(){
+ const A=all(),row=i=>({i,c:stat(i.st)});const R=A.map(row);
+ const S=c=>c?LBL[c.status]||'':'Nie sprawdzono',TAKs=b=>b?'TAK':'';
+ const sheets=[];
+ sheets.push({name:'Nowa ewidencja',rows:[['Nr ST / nr seryjny','Nazwa','Typ','Lokalizacja w ewidencji (stara)','Lokalizacja (nowa)','Zmiana lokalizacji','Stwierdzono w','Status','Brak naklejki','Uwagi','Kto','Data sprawdzenia','Na liście','Zdjęcie'],
+  ...R.map(({i,c})=>{const nev=(c&&c.upd&&c.upd.ev)||i.ev||'';return [i.st,(c&&c.upd&&c.upd.name)||(i.extra?(c&&c.name)||'':i.name),i.type,i.ev||'',nev,TAKs(c&&c.upd&&c.upd.ev&&!same(c.upd.ev,i.ev)),c?c.loc||'':'',S(c),TAKs(c&&c.noSticker),c?c.note||'':'',c?c.by||'':'',ymdhm(c),i.extra?'nie':'tak',c&&c.photo?c.photo:'']})]});
+ sheets.push({name:'Przeniesione',rows:[['Nr ST / nr seryjny','Nazwa','W ewidencji','Znaleziono w','Ewidencja do aktualizacji','Status','Uwagi','Kto','Data'],
+  ...R.filter(({i,c})=>isMoved(i,c)).map(({i,c})=>[i.st,effName(i),i.ev,c.loc,TAKs(c.upd&&c.upd.ev),S(c),c.note||'',c.by||'',ymdhm(c)])]});
+ sheets.push({name:'Uzupełnione lokalizacje',rows:[['Nr ST / nr seryjny','Nazwa','Znaleziono w','Ewidencja do aktualizacji','Status','Kto','Data'],
+  ...R.filter(({i,c})=>isFilled(i,c)).map(({i,c})=>[i.st,effName(i),c.loc,TAKs(c.upd&&c.upd.ev),S(c),c.by||'',ymdhm(c)])]});
+ sheets.push({name:'Nie znalezione',rows:[['Nr ST / nr seryjny','Nazwa','Typ','W ewidencji','Uwagi','Kto','Data'],
+  ...R.filter(({c})=>c&&c.status==='miss').map(({i,c})=>[i.st,effName(i),i.type,i.ev||'',c.note||'',c.by||'',ymdhm(c)])]});
+ sheets.push({name:'Stan sprzętu',rows:[['Nr ST / nr seryjny','Nazwa','Stan','Gdzie stoi','Uwagi','Kto','Data'],
+  ...R.filter(({c})=>c&&['dmg','repair','scrap','idle'].includes(c.status)).map(({i,c})=>[i.st,effName(i),S(c),c.loc||'',c.note||'',c.by||'',ymdhm(c)])]});
+ sheets.push({name:'Spoza listy',rows:[['Numer','Nazwa','Rodzaj','Numer seryjny','Gdzie stoi','Status','Brak naklejki','Uwagi','Kto','Data'],
+  ...R.filter(({i})=>i.extra).map(({i,c})=>[i.st,c.name||'',c.type||'',c.sn||'',c.loc||'',S(c),TAKs(c.noSticker),c.note||'',c.by||'',ymdhm(c)])]});
+ sheets.push({name:'Do oklejenia',rows:[['Nr ST / nr seryjny','Nazwa','Gdzie stoi','Na liście','Uwagi','Kto'],
+  ...R.filter(({c})=>c&&c.noSticker).map(({i,c})=>[i.st,i.extra?c.name||'':effName(i),c.loc||'',i.extra?'nie':'tak',c.note||'',c.by||''])]});
+ sheets.push({name:'Niesprawdzone',rows:[['Nr ST / nr seryjny','Nazwa','Typ','W ewidencji'],...R.filter(({i,c})=>!c&&!i.extra).map(({i})=>[i.st,effName(i),i.type,i.ev||''])]});
+ sheets.push({name:'USG',rows:[['Nr seryjny','Model','W ewidencji','Gdzie stoi','Status','Licencja DICOM','Licencja Worklista','Status PACS','Poradnia','AET','Kto','Data'],
+  ...R.filter(({i})=>i.usg).map(({i,c})=>[i.st,i.name,i.ev||'',c?c.loc||'':'',S(c),i.usg.dicom||'',i.usg.wl||'',i.usg.status||'',i.usg.por||'',i.usg.aet||'',c?c.by||'':'',ymdhm(c)])]});
+ return sheets;
+}
+async function shareFile(blob,name,mime){
+ let file=null;try{file=new File([blob],name,{type:mime})}catch(e){}
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+const today=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`};
+async function fresh(){if(cfg.token){toast('Pobieram najnowsze wyniki…',0);await quickPull();$('toast').classList.remove('on')}}
 
+/* ================= events ================= */
 $('go').addEventListener('click',startScan);
 $('cclose').addEventListener('click',stopScan);
 $('cman').addEventListener('click',()=>{stopScan();openManual(null,null)});
+$('cocr').addEventListener('click',ocrFromCamera);
 $('ctorch').addEventListener('click',async()=>{try{torchOn=!torchOn;await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]})}catch(e){toast('Latarka niedostępna')}});
 $('manual').addEventListener('click',()=>openManual(null,null));
 $('cam').addEventListener('change',onPhoto);$('gal').addEventListener('change',onPhoto);
-$('room').addEventListener('input',persist);$('who').addEventListener('input',persist);
-$('cocr').addEventListener('click',ocrFromCamera);
-$('gsave').addEventListener('click',async()=>{const tok=$('gtok').value.trim(),repo=$('grepo').value.trim()||'krystiankukla/inw-dane';
- if(tok)cfg.token=tok;cfg.repo=repo;$('gtok').value='';etag='';sha='';
- if(!cfg.token){toast('Wklej klucz');return}
- persist();$('gstat').textContent='Łączę…';
- try{const s=await fetchRemote(false);syncErr='';lastSync=new Date().toISOString();rebuild();persist();render();
-  toast(s==='missing'?'Połączono. Pliku wyniki.json jeszcze nie ma: utworzę go przy pierwszym zapisie':`Połączono. We wspólnym pliku: ${Object.keys(remote).length} wpisów`,4000);
-  if(Object.keys(pending).length)scheduleFlush(0)}
- catch(e){syncErr=errText(e);syncLine();toast(syncErr,4000)}});
-$('gpull').addEventListener('click',async()=>{if(!cfg.token){toast('Najpierw wklej klucz');return}etag='';await pull();toast(syncErr||'Masz najnowsze wyniki')});
-$('gforget').addEventListener('click',()=>ask('Usunąć klucz z tego telefonu? Niewysłane zmiany zostaną w telefonie do ponownego połączenia.',()=>{cfg.token='';persist();syncLine();toast('Klucz usunięty')}));
-setInterval(()=>{if(!document.hidden&&!scanning)pull()},15000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
-window.addEventListener('online',()=>scheduleFlush(0));
+$('who').addEventListener('change',()=>{who=$('who').value;persist()});
+$('swho').addEventListener('change',()=>{who=$('swho').value;$('who').value=who;persist()});
+$('roomb').addEventListener('click',()=>openRooms(setRoom,room));
+$('rvmap').addEventListener('click',openMap);
+$('rvdone').addEventListener('click',()=>{const left=expectedIn(room).filter(i=>!stat(i.st));if(!left.length){toast('Wszystko z ewidencji tego pokoju jest sprawdzone');return}
+ ask(`Nie zeskanowano ${left.length} z ewidencji:\n${left.slice(0,8).map(i=>i.st+' '+effName(i)).join('\n')}${left.length>8?'\n…':''}\n\nOznaczyć jako nie znalezione w „${room}”?`,()=>markMissing(left,room),'Tak, oznacz','Jeszcze szukam')});
+$('rq').addEventListener('input',()=>drawRooms(''));
+$('rlist').addEventListener('click',e=>{const b=e.target.closest('[data-room]');if(b)chooseRoom(b.dataset.room)});
+['rb','rf','rr'].forEach(id=>$(id).addEventListener('input',()=>{const n=roomName();$('rprev').textContent=n?'Nazwa: '+n:''}));
+$('raddgo').addEventListener('click',()=>{const n=roomName();if(!$('rb').value.trim()||!$('rr').value.trim()){toast('Podaj co najmniej budynek i pomieszczenie');return}
+ const ex=rooms[rid(n)];if(!ex)putRoom({name:n,b:$('rb').value.trim(),f:$('rf').value.trim(),r:$('rr').value.trim(),ev:[],at:now(),by:who});chooseRoom(ex?ex.name:n)});
+$('rnone').addEventListener('click',()=>chooseRoom(''));
+$('rcancel').addEventListener('click',()=>{roomCb=null;close('ovr')});
+$('mgo').addEventListener('click',()=>{const r=rooms[rid(room)];if(!r)return;const ev=[...$('mlist').querySelectorAll('input:checked')].map(x=>x.value);
+ for(const o of Object.values(rooms))if(!same(o.name,room)&&(o.ev||[]).some(e=>ev.includes(e)))putRoom(Object.assign({},o,{ev:o.ev.filter(e=>!ev.includes(e)),at:now()}));
+ putRoom(Object.assign({},r,{ev,at:now(),by:who}));close('ovm');toast('Zapisano powiązanie z ewidencją')});
+$('mclose').addEventListener('click',()=>close('ovm'));
 $('q').addEventListener('input',render);
 $('f1').addEventListener('click',e=>{const b=e.target.closest('[data-f1]');if(b){f1=b.dataset.f1;$('q').value='';render()}});
 $('f2').addEventListener('click',e=>{const b=e.target.closest('[data-f2]');if(b){f2=b.dataset.f2;render()}});
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b){fromScan=false;openItem(b.dataset.st)}});
 $('seg').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setSeg(b.dataset.s)});
-function saveCur(){if(!cur)return false;const r={st:cur.st,status:seg,loc:seg==='miss'?'':$('sloc').value.trim(),note:$('snote').value.trim(),at:new Date().toISOString(),extra:cur.extra,by:$('who').value.trim()};
- if(cur.extra)r.name=$('sname').value.trim();put(key(cur.st),r);close('ov');toast(`Zapisano ${cur.st}: ${LBL[seg]}${r.loc?', '+r.loc:''}`);return true}
+$('sloc').addEventListener('click',()=>openRooms(v=>{setLoc(v);if(v&&!room){room=v;persist();render()}},slocVal));
 $('ssave').addEventListener('click',saveCur);
 $('snext').addEventListener('click',()=>{if(saveCur())startScan()});
 $('sclose').addEventListener('click',()=>close('ov'));
-$('sclear').addEventListener('click',()=>{if(!cur)return;put(key(cur.st),null);close('ov');toast(`${cur.st} wraca do listy „do sprawdzenia”`)});
+$('sclear').addEventListener('click',()=>{if(!cur)return;putCheck(key(cur.st),{st:cur.st,deleted:true,at:now(),by:who});close('ov');toast(`${cur.st} wraca do listy „do sprawdzenia”`)});
+$('sphoto').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ try{const url=await photoFrom(f);curPhoto=url.split(',')[1];$('sphimg').src=url;$('sphimg').hidden=false;$('sphtx').textContent='Zdjęcie zapisze się razem z wpisem'}catch(err){toast('Nie udało się wczytać zdjęcia')}});
+$('sphview').addEventListener('click',showPhoto);
 $('fgo').addEventListener('click',()=>{const v=$('fnum').value,st=resolve(v);close('ovf');if(st){fromScan=false;openItem(st);return}
- const d=v.replace(/\D/g,'');if(d){$('q').value=d;render();$('q').scrollIntoView({behavior:'smooth',block:'start'});toast('Brak dokładnego trafienia. Sprawdź wyniki wyszukiwania.')}});
+ const d=v.replace(/\D/g,'');if(d||v.trim()){$('q').value=v.trim();render();$('q').scrollIntoView({behavior:'smooth',block:'start'});toast('Brak dokładnego trafienia. Sprawdź wyniki wyszukiwania.')}});
 $('fnum').addEventListener('keydown',e=>{if(e.key==='Enter')$('fgo').click()});
 $('fclose').addEventListener('click',()=>close('ovf'));
+$('nost').addEventListener('click',()=>{$('nname').value='';$('nsn').value='';$('ovn').classList.add('on');setTimeout(()=>$('nname').focus(),60)});
+$('nclose').addEventListener('click',()=>close('ovn'));
+$('ngo').addEventListener('click',()=>{const name=$('nname').value.trim(),s=$('nsn').value.trim().toUpperCase(),type=$('ntype').value;
+ if(!name&&!s){toast('Wpisz model albo numer seryjny');return}
+ close('ovn');fromScan=false;const hit=s&&resolve(s);
+ if(hit&&(BY.has(hit)||checks[key(hit)])){openItem(hit,{noSticker:true});toast('Ten numer jest na liście: otwieram go');return}
+ const st=s?'SN-'+nrm(s):'BEZ-NUMERU-'+Date.now().toString(36).toUpperCase();
+ openItem(st,{name:name||type,type,sn:s,noSticker:true})});
 $('ano').addEventListener('click',()=>close('ova'));
-$('ayes').addEventListener('click',()=>{close('ova');if(askCb)askCb()});
+$('ayes').addEventListener('click',()=>{close('ova');const cb=askCb;askCb=null;if(cb)cb()});
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('on')}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));if(scanning)stopScan()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning)stopScan()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scanning)stopScan();if(!document.hidden)pull()});
 $('rest').addEventListener('click',()=>{const left=ITEMS.filter(i=>!stat(i.st));if(!left.length){toast('Nie ma niesprawdzonych pozycji');return}
- ask(`Oznaczyć ${left.length} niesprawdzonych pozycji jako „nie znaleziono”? Zmiana trafi do wspólnego pliku.`,()=>{const at=new Date().toISOString(),by=$('who').value.trim();for(const i of left)pending[key(i.st)]={st:i.st,status:'miss',loc:'',note:'',at,extra:false,by};rebuild();persist();render();scheduleFlush(0);toast(`Oznaczono ${left.length} pozycji`)})});
-$('copy').addEventListener('click',async()=>{const t=table().map(r=>r.map(v=>String(v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+ ask(`Oznaczyć ${left.length} niesprawdzonych pozycji jako „nie znaleziono”? Zmiana trafi do wspólnego pliku.`,()=>markMissing(left,''))});
+function flatTable(){const s=report()[0];return s.rows}
+$('copy').addEventListener('click',async()=>{const t=flatTable().map(r=>r.map(v=>String(v).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
  try{await navigator.clipboard.writeText(t);toast('Skopiowano. Wklej w Excelu w komórkę A1.')}catch(e){toast('Nie udało się skopiować')}});
-$('csv').addEventListener('click',exportCSV);
+$('csv').addEventListener('click',async()=>{await fresh();const csv='\ufeff'+flatTable().map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ await shareFile(new Blob([csv],{type:'text/csv'}),`inwentaryzacja-${today()}.csv`,'text/csv')});
+$('xlsx').addEventListener('click',async()=>{await fresh();await shareFile(xlsxBlob(report()),`raport-inwentaryzacji-${today()}.xlsx`,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')});
+$('gsave').addEventListener('click',async()=>{const tok=$('gtok').value.trim(),repo=$('grepo').value.trim()||'krystiankukla/inw-dane';
+ if(tok)cfg.token=tok;cfg.repo=repo;cfg.exp=$('gexp').value||cfg.exp;$('gtok').value='';etag='';sha='';
+ if(!cfg.token){toast('Wklej klucz');persist();syncLine();return}
+ persist();$('gstat').textContent='Łączę…';
+ try{const s=await fetchRemote(false);syncErr='';lastSync=now();rebuild();persist();render();
+  toast(s==='missing'?'Połączono. Pliku wyniki.json jeszcze nie ma: utworzę go przy pierwszym zapisie':`Połączono. We wspólnym pliku: ${Object.keys(remote.checks).length} wpisów`,4000);
+  if(nPending())scheduleFlush(0)}
+ catch(e){syncErr=errText(e);syncLine();toast(syncErr,4000)}});
+$('gexp').addEventListener('change',()=>{cfg.exp=$('gexp').value;persist();syncLine()});
+$('gpull').addEventListener('click',async()=>{if(!cfg.token){toast('Najpierw wklej klucz');return}etag='';await pull();toast(syncErr||'Masz najnowsze wyniki')});
+$('gforget').addEventListener('click',()=>ask('Usunąć klucz z tego telefonu? Niewysłane zmiany zostaną w telefonie do ponownego połączenia.',()=>{cfg.token='';persist();syncLine();toast('Klucz usunięty')}));
+setInterval(()=>{if(!document.hidden&&!scanning)pull()},15000);
+window.addEventListener('online',()=>scheduleFlush(0));
 
 render();pull();
-if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>setTimeout(syncLine,500)).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',syncLine)}
+if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
 </body>
