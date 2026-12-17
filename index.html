@@ -320,7 +320,7 @@ for(const i of ITEMS){const ss=new Set();if(i.usg)ss.add(sn(i.st));const m=/nr\s
  ss.forEach(s=>SER.push([s,i.st]))}
 function findSerial(t){const n=sn(t);if(n.length<5)return null;const hit=new Set();
  for(const [s,st] of SER)if(n===s||n.includes(s)||(n.length>=6&&s.includes(n)))hit.add(st);
- for(const c of Object.values(checks))if(c.extra&&c.sn){const s=sn(c.sn);if(s.length>=5&&(n===s||n.includes(s)))hit.add(c.st)}
+ for(const c of Object.values(checks))if(c.sn){const s=sn(c.sn);if(s.length>=5&&(n===s||n.includes(s)))hit.add(c.st)}
  return hit.size===1?[...hit][0]:null}
 
 /* ================= state ================= */
